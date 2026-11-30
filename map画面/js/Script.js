@@ -49,6 +49,9 @@ import { refreshMyPlan, setupMyPlan } from "./my-plan.js?v=c168cc3c";
 // スマホの聖地の詳細パネルを、なぞって閉じる・全画面に広げる
 import { enableSheetDrag } from "./sheet-drag.js?v=61204c4c";
 
+// 圏外用の地図（地理院タイル。見た場所・ルートの周りを端末に残す）
+import { OFFLINE_MAP_STYLE, saveTilesAround, saveVisibleTilesSoon } from "./offline-map.js?v=4a330c6a";
+
 // 聖地・おすすめルートの読み込み（他の画面と共通。通信が止められた時の予備の読み方あり）
 import {
     loadCourses as fetchCourseList,
@@ -101,9 +104,18 @@ let hoverPopup = null;
 // =========================================================
 const titleColorMap = {};
 
+// 地図の絵（Mapbox）
+const MAP_STYLE = "mapbox://styles/mapbox/standard";
+
+// 圏外の時の地図：Mapbox の地図の絵は決まりで端末に残せないので、端末に残した地理院タイルで出す
+// （offline-map.js。残していない所はうすい地面の色）。聖地のピン・現在地・ルート案内は使える。電波が戻ったら Mapbox に戻す
+let isOfflineMapStyle = navigator.onLine === false;
+// 地図の絵を一度でも読めたか（読めた後のタイルの通信の失敗では、圏外の地図にしない）
+let basemapLoaded = false;
+
 const map = new mapboxgl.Map({
     container: "map",
-    style: "mapbox://styles/mapbox/standard",
+    style: isOfflineMapStyle ? OFFLINE_MAP_STYLE : MAP_STYLE,
     center: [
         139.7671,
         35.6812
@@ -135,6 +147,57 @@ const map = new mapboxgl.Map({
     }
 });
 
+
+// ---------- 圏外の時の地図 ----------
+function showOfflineMapNote(show) {
+    let note = document.getElementById("offline-map-note");
+    if (!note && show) {
+        note = document.createElement("div");
+        note.id = "offline-map-note";
+        note.setAttribute("role", "status");
+        note.textContent = "📶 圏外のため、残しておいた地図（国土地理院）を出しています。見たことのない所は出ません";
+        map.getContainer().appendChild(note);
+    }
+    if (note) note.hidden = !show;
+}
+
+function useOfflineMapStyle() {
+    if (isOfflineMapStyle) return;
+    isOfflineMapStyle = true;
+    map.setStyle(OFFLINE_MAP_STYLE);
+    showOfflineMapNote(true);
+}
+
+showOfflineMapNote(isOfflineMapStyle);
+
+map.on("style.load", function () {
+    if (!isOfflineMapStyle) basemapLoaded = true;
+});
+
+// 電波がある時に見た場所の地図を、圏外用に裏で残す（寄せている時だけ）
+map.on("moveend", function () {
+    if (!isOfflineMapStyle) {
+        saveVisibleTilesSoon(map);
+    }
+});
+
+// 地図の絵を読めなかった（圏外など）時は、圏外の地図にする（ピンなどは出したまま）
+map.on("error", function () {
+    if (!basemapLoaded && navigator.onLine === false) {
+        useOfflineMapStyle();
+    }
+});
+window.addEventListener("offline", function () {
+    if (!basemapLoaded) useOfflineMapStyle();
+});
+
+// 電波が戻ったら、地図の絵を読み直す
+window.addEventListener("online", function () {
+    if (!isOfflineMapStyle) return;
+    isOfflineMapStyle = false;
+    showOfflineMapNote(false);
+    map.setStyle(MAP_STYLE);
+});
 
 // 初期状態（2D）はピッチ変更禁止
 map.touchPitch.disable();
@@ -236,9 +299,13 @@ function loadThreeDExtras() {
 }
 
 // 現在地に歩く3Dキャラクター（walker.js）
+// 読み込んだ walker.js（立体のピンが、キャラクターの前に重ならないようにするのに使う）
+let walkerModule = null;
+
 function loadWalker() {
-    import("./walker.js?v=df7b31db")
+    import("./walker.js?v=2f6bb01e")
         .then(function (walker) {
+            walkerModule = walker;
             walker.initWalker(
                 map,
                 geolocate
@@ -265,13 +332,19 @@ if (new URLSearchParams(location.search).has("walktest")) {
 let pin3DLayer = null;
 
 function loadPin3DLayer() {
-    import("./pin-3d-layer.js?v=3489f8d4")
+    import("./pin-3d-layer.js?v=d7ebfe9a")
         .then(function (module) {
             pin3DLayer = module.createGLBPinLayer(map, {
                 // 輪っかの頭に白い球、角ばった先端のピン。差し替える時は名前も変える（端末に残った古いモデルを使わないように）
                 modelUrl: new URL("../models/Pin_1.glb?v=bebf0102", import.meta.url).href,
                 is3D: function () {
                     return is3D;
+                },
+                // キャラクターが写っている所（重なるピンは薄くして、キャラクターを見せる）
+                getOccluder: function () {
+                    return walkerModule && walkerModule.getWalkerScreenBox
+                        ? walkerModule.getWalkerScreenBox(map)
+                        : null;
                 },
                 targetHeightPx: 42
             });
@@ -289,7 +362,9 @@ function loadPin3DLayer() {
 // 立体のピンを押した時・ズームや移動で見え方が変わった時
 map.on("click", function (event) {
     if (pin3DLayer) {
-        pin3DLayer.handleClick(event.point);
+        // 立体のピンを押した印（下の「地図をクリックしたら一覧を閉じる」で、
+        // まとめたピンの一覧を開いた同じクリックで閉じてしまわないように）
+        event.handledBy3DPin = pin3DLayer.handleClick(event.point);
     }
 });
 
@@ -622,6 +697,37 @@ function getFlyOptions(options) {
     );
 }
 
+// 聖地をまとめて見せる時（作品で絞り込み・ルートなど）の余白。
+// 上の検索・絞り込み、右の現在地・2D/3D ボタン、下のルート案内に、ピンが隠れないようにする
+function getOverviewPadding() {
+    const container = map.getContainer();
+    const height = container.clientHeight;
+    const width = container.clientWidth;
+    const isMobile = window.matchMedia("(max-width: 600px)").matches;
+    const panel = document.getElementById("routePanel");
+    // 画面下に出ているルート案内の高さ（隠れている時は 0）
+    const panelHeight = panel ? panel.getBoundingClientRect().height : 0;
+
+    const padding = isMobile
+        ? { top: 140, right: 80, bottom: Math.max(48, panelHeight + 24), left: 32 }
+        : { top: 100, right: 100, bottom: 60, left: 80 };
+
+    // 地図が小さい時は、ピンを置ける所が残るように余白を減らす
+    const maxVertical = Math.max(0, height - 120);
+    if (padding.top + padding.bottom > maxVertical) {
+        const scale = maxVertical / (padding.top + padding.bottom);
+        padding.top = Math.round(padding.top * scale);
+        padding.bottom = Math.round(padding.bottom * scale);
+    }
+    const maxHorizontal = Math.max(0, width - 120);
+    if (padding.left + padding.right > maxHorizontal) {
+        const scale = maxHorizontal / (padding.left + padding.right);
+        padding.left = Math.round(padding.left * scale);
+        padding.right = Math.round(padding.right * scale);
+    }
+    return padding;
+}
+
 // ルート案内に入れたスポットが全部入るように地図を動かす
 function fitRouteBounds() {
     const bounds = new mapboxgl.LngLatBounds();
@@ -637,7 +743,7 @@ function fitRouteBounds() {
     map.fitBounds(
         bounds,
         getFlyOptions({
-            padding: 80,
+            padding: getOverviewPadding(),
             maxZoom: 16
         })
     );
@@ -1020,7 +1126,7 @@ function openWorkFromUrl() {
     map.fitBounds(
         bounds,
         getFlyOptions({
-            padding: 80,
+            padding: getOverviewPadding(),
             maxZoom: 15
         })
     );
@@ -1886,6 +1992,30 @@ geolocate.on("trackuserlocationstart", stopOrbit);
 const NEAR_ROUTE_SPOT_METERS = 150;
 const notifiedNearSpotIds = new Set();
 
+// ルートの聖地に「着いた」とする距離（スタンプが取れる距離と同じ）と、着いた聖地
+const ARRIVED_ROUTE_SPOT_METERS = 50;
+const routeReachedIds = new Set();
+
+// ルートの聖地に着いた：3Dキャラクターを跳ねさせ（walker.js）、そこまでの区間を塗る
+function markRouteSpotReached(spotId) {
+    const id = String(spotId);
+    if (routeReachedIds.has(id)) {
+        return;
+    }
+    routeReachedIds.add(id);
+    window.dispatchEvent(new CustomEvent("seiti:spot-arrived", { detail: { spotId: id } }));
+    updateRouteProgress(true);
+}
+
+// スタンプを取った聖地も、着いたことにする（stampsyori.js が知らせる）
+window.addEventListener("seiti:stamp-collected", function (event) {
+    const id = event.detail && event.detail.spotId;
+    if (id && selectedSpots.some(function (spot) { return String(spot.id) === id; })) {
+        routeReachedIds.add(id);
+        updateRouteProgress(true);
+    }
+});
+
 // ルート案内をたたんだ時の1行（「次：宇治橋・あと約350m」）。
 // 次は、ルートの順でまだスタンプを押していない聖地。距離は現在地が分かる時だけ
 function updateRouteNext() {
@@ -1930,6 +2060,13 @@ geolocate.on(
         };
 
         updateRouteNext();
+
+        // ルートの聖地に着いたら（50m 以内）、キャラクターが跳ねて、そこまでの区間を塗る
+        selectedSpots.forEach(function (spot) {
+            if (getDistanceMeters(here, spot) <= ARRIVED_ROUTE_SPOT_METERS) {
+                markRouteSpotReached(spot.id);
+            }
+        });
 
         // ルートから外した聖地は、また知らせられるようにする
         const routeIds = new Set(
@@ -2049,8 +2186,8 @@ function setSelectedMarker(spotId, selected) {
         Boolean(document.querySelector(".mapboxgl-marker.is-selected"))
     );
 
-    // 詳細を開いたピンは、重なりのまとめから外して見せる（閉じたらまたまとめる）
-    updateOverlapGroups();
+    // まとめたピンの中の聖地なら、まとめたピンを「詳細を開いているピン」として目立たせる（まとめはくずさない）
+    markSelectedOverlapPins();
 
     // 3D表示の立体のピンも、同じように強調し直す（pin-3d-layer.js）
     if (pin3DLayer) {
@@ -2247,7 +2384,7 @@ function zoomToGroup(group) {
         }
     );
 
-    const camera = map.cameraForBounds(bounds, { padding: 80, maxZoom: 15 });
+    const camera = map.cameraForBounds(bounds, { padding: getOverviewPadding(), maxZoom: 15 });
     map.easeTo({
         center: camera ? camera.center : bounds.getCenter(),
         zoom: Math.max(11, camera ? camera.zoom : 11),
@@ -2731,14 +2868,14 @@ function showRouteOrderOnMarkers() {
 
 
 // =========================================================
-// 画面の上で重なったピンを、1つのピンにまとめる
+// 地図の上ですぐ近く（OVERLAP_METERS 以内）にあって、ピンが重なってしまう聖地を、1つのピンにまとめる
+// ・ズームしても、まとめ方は変わらない（地図の上の距離で決める）
 // ・作品の色で縦に塗り分ける（4作品までは全部の色。5作品以上は、聖地の多い3作品＋その他の灰色）
-// ・右上に、まとめた聖地の数を出す
-// ・押すと、ピンが分かれて見える所まで寄る。地図の一番近くでも重なったままなら、聖地を選ぶ一覧を出す
+// ・右上に、まとめた聖地の数を出す。押すと「この場所の聖地」の一覧から選ぶ
+// ・中の聖地の詳細を開いている間は、まとめたピンを目立たせる（まとめはくずさない）
 // 1か所ずつのピンは消さずに隠すだけにする（開いている詳細やスタンプ・ルートの印がそのまま使えるように）
 // =========================================================
-const OVERLAP_RADIUS_PX_2D = 26;   // 2D のピン（幅 27px・高さ 41px）が重なって押しにくくなる近さ
-const OVERLAP_RADIUS_PX_3D = 32;   // 3D の立体のピン（高さ 42px）は少し大きい
+const OVERLAP_METERS = 50;
 const OVERLAP_MAX_COLORS = 4;
 const OVERLAP_OTHER_COLOR = "#78909C";
 const PIN_PATH =
@@ -2805,7 +2942,7 @@ function createOverlapMarker(group, lngLat) {
 
     const label =
         titles.slice(0, 3).join("・") + (titles.length > 3 ? " ほか" : "") +
-        `の聖地 ${group.length}か所（重なっています。押すと分かれて見えます）`;
+        `の聖地 ${group.length}か所（同じ場所にあります。押すと一覧から選べます）`;
     element.setAttribute("aria-label", label);
     element.title = label;
 
@@ -2818,39 +2955,26 @@ function createOverlapMarker(group, lngLat) {
         .addTo(map);
 }
 
-// 押した時：寄れば分かれるなら寄る。地図の一番近く（ズーム18）でも重なったままなら、一覧から選ぶ
-function openOverlapGroup(group, lngLat) {
-    const radius = is3D ? OVERLAP_RADIUS_PX_3D : OVERLAP_RADIUS_PX_2D;
-    let farthest = 0;
-    group.forEach(function (a) {
-        group.forEach(function (b) {
-            farthest = Math.max(farthest, getDistanceMeters(
-                { latitude: a.coord.latitude, longitude: a.coord.longitude },
-                { latitude: b.coord.latitude, longitude: b.coord.longitude }
-            ));
-        });
-    });
-    // 一番近くまで寄った時に、ピンの間が何 px になるか（ズーム18で 1px ≒ 0.6m × cos(緯度)）
-    const metersPerPixelAtMax =
-        (40075016.686 * Math.cos(lngLat.lat * Math.PI / 180)) / (512 * Math.pow(2, map.getMaxZoom()));
-    const separatesAtMax = farthest / metersPerPixelAtMax > radius * 1.2;
-
-    if (!separatesAtMax || map.getZoom() >= map.getMaxZoom() - 0.2) {
-        showOverlapList(group, lngLat);
-        return;
-    }
-
-    // ピンの間が重ならない広さになるまで寄る（少なくとも1段）
-    const needed = Math.log2((radius * 1.6) / Math.max(farthest / metersPerPixelAtMax, 1));
-    const zoom = Math.min(
-        map.getMaxZoom(),
-        Math.max(map.getZoom() + 1, map.getMaxZoom() + needed)
+// 詳細を開いている聖地が入っている、まとめたピンに印を付ける（1か所ずつのピンと同じく is-selected）
+function markSelectedOverlapPins() {
+    const selectedIds = new Set(
+        Array.from(document.querySelectorAll(".mapboxgl-marker.is-selected[data-spot-id]"))
+            .map(function (element) { return element.dataset.spotId; })
     );
-    map.easeTo({
-        center: lngLat,
-        zoom: zoom,
-        duration: prefersReducedMotion() ? 0 : 600
+    overlapMarkers.forEach(function (marker) {
+        const element = marker.getElement();
+        const ids = element.dataset.groupKey.replace(/^group:/, "").split(",");
+        element.classList.toggle("is-selected", ids.some(function (id) { return selectedIds.has(id); }));
     });
+    map.getContainer().classList.toggle(
+        "has-selected",
+        Boolean(document.querySelector(".mapboxgl-marker.is-selected"))
+    );
+}
+
+// 押した時：「この場所の聖地」の一覧から選ぶ
+function openOverlapGroup(group, lngLat) {
+    showOverlapList(group, lngLat);
 }
 
 // 同じ所にある聖地を選ぶ一覧（押すとその聖地の詳細を開く）
@@ -2914,48 +3038,54 @@ function updateOverlapGroups(force) {
         return;
     }
 
-    const radius = is3D ? OVERLAP_RADIUS_PX_3D : OVERLAP_RADIUS_PX_2D;
     const spotById = new Map(currentSpots.map(function (spot) { return [String(spot.id), spot]; }));
 
-    // 画面の中（と少し外）のピンだけを調べる。詳細を開いているピンはまとめない
-    // （3D では遠くのピンが地平線の近くに集まって見えるので、画面の外まで調べると、離れた聖地どうしをまとめてしまう）
-    const canvas = map.getCanvas();
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    const margin = 60;
+    // 詳細を開いているピンもまとめたままにする（開くたびにまとめがくずれて、ピンが重なって見えないように）
     const candidates = [];
     spotMarkers.forEach(function (marker) {
         const element = marker.getElement();
         const spot = spotById.get(element.dataset.spotId);
-        if (!spot || element.classList.contains("is-selected")) {
+        if (!spot) {
             return;
         }
-        const point = map.project(marker.getLngLat());
-        if (
-            !Number.isFinite(point.x) || !Number.isFinite(point.y) ||
-            point.x < -margin || point.x > width + margin ||
-            point.y < -margin || point.y > height + margin
-        ) {
-            return;
-        }
-        candidates.push({ marker: marker, spot: spot, point: point });
+        candidates.push({ marker: marker, spot: spot, lngLat: marker.getLngLat() });
     });
 
-    // 近いものからまとめる（件数が少ないので、全部の組み合わせを調べる）
+    // 地図の上で OVERLAP_METERS 以内の聖地どうしをつなぎ、つながった聖地を1つにまとめる
     const groups = [];
-    candidates.forEach(function (item) {
-        const near = groups.find(function (group) {
-            return Math.hypot(group.x - item.point.x, group.y - item.point.y) <= radius;
-        });
-        if (near) {
-            near.items.push(item);
-        } else {
-            groups.push({ x: item.point.x, y: item.point.y, items: [item] });
+    const groupOf = new Map();
+    candidates.forEach(function (item, index) {
+        for (let other = 0; other < index; other++) {
+            const near = getDistanceMeters(
+                { latitude: item.lngLat.lat, longitude: item.lngLat.lng },
+                { latitude: candidates[other].lngLat.lat, longitude: candidates[other].lngLat.lng }
+            ) <= OVERLAP_METERS;
+            if (!near) {
+                continue;
+            }
+            const mine = groupOf.get(index);
+            const theirs = groupOf.get(other);
+            if (mine && mine !== theirs) {
+                // 2つのまとまりをつなぐ
+                theirs.items.forEach(function (member) {
+                    mine.items.push(member);
+                    groupOf.set(candidates.indexOf(member), mine);
+                });
+                groups.splice(groups.indexOf(theirs), 1);
+            } else if (!mine) {
+                theirs.items.push(item);
+                groupOf.set(index, theirs);
+            }
+        }
+        if (!groupOf.has(index)) {
+            const group = { items: [item] };
+            groups.push(group);
+            groupOf.set(index, group);
         }
     });
     const overlapping = groups.filter(function (group) { return group.items.length > 1; });
 
-    const signature = (is3D ? "3d|" : "2d|") + overlapping.map(function (group) {
+    const signature = overlapping.map(function (group) {
         return group.items.map(function (item) { return item.spot.id; }).sort().join(",");
     }).sort().join("|");
     if (signature === overlapSignature && !force) {
@@ -2968,9 +3098,12 @@ function updateOverlapGroups(force) {
     const hidden = new Set();
     overlapping.forEach(function (group) {
         const spotsInGroup = group.items.map(function (item) { return item.spot; });
-        // 一番手前（画面の下）の聖地の場所に置く
-        const front = group.items.reduce(function (a, b) { return b.point.y > a.point.y ? b : a; });
-        overlapMarkers.push(createOverlapMarker(spotsInGroup, front.marker.getLngLat()));
+        // まとめた聖地の真ん中に置く
+        const center = new mapboxgl.LngLat(
+            group.items.reduce(function (sum, item) { return sum + item.lngLat.lng; }, 0) / group.items.length,
+            group.items.reduce(function (sum, item) { return sum + item.lngLat.lat; }, 0) / group.items.length
+        );
+        overlapMarkers.push(createOverlapMarker(spotsInGroup, center));
         group.items.forEach(function (item) {
             hidden.add(item.marker);
         });
@@ -2989,14 +3122,12 @@ function updateOverlapGroups(force) {
         }
     });
 
+    markSelectedOverlapPins();
+
     if (pin3DLayer) {
         pin3DLayer.setMarkers(spotMarkers.concat(overlapMarkers));
     }
 }
-
-map.on("moveend", function () {
-    updateOverlapGroups();
-});
 
 
 // =========================================================
@@ -3033,6 +3164,12 @@ map.on(
 map.on(
     "click",
     function (event) {
+        // 3D の立体のピンを押した時は、ピン（.mapboxgl-marker）ではなく地図を押したことになるので、
+        // 上の処理で開いた一覧を閉じない
+        if (event.handledBy3DPin) {
+            return;
+        }
+
         if (
             !event.originalEvent
                 .target
@@ -4168,7 +4305,7 @@ function fitFilteredSpots() {
     map.fitBounds(
         bounds,
         getFlyOptions({
-            padding: 80,
+            padding: getOverviewPadding(),
             maxZoom: 15
         })
     );
@@ -5018,6 +5155,26 @@ function startRouteDrag(event) {
     );
 }
 
+// 案内ルートの記録はアカウントごとに分けて端末に置く（ログインしていない時は「guest」）
+// ※ 以前は全員で1つ（googleMapsRouteHistory）だったため、同じ端末で別のアカウントに
+//   ログインすると、その人の案内が見えていた。だれの案内か分からないので、残っていれば消す
+// Googleマップは押した時にすぐ開く（待つと新しいタブを開けない）ので、ログインしている人は先に調べておく
+let routeHistoryUid = null;
+getCurrentUser().then(function (user) {
+    routeHistoryUid = user ? user.uid : null;
+}).catch(function () {
+    routeHistoryUid = null;
+});
+
+function getRouteHistoryKey() {
+    try {
+        localStorage.removeItem("googleMapsRouteHistory");
+    } catch (error) {
+        // 消せない環境では何もしない
+    }
+    return "googleMapsRouteHistory:" + (routeHistoryUid || "guest");
+}
+
 // =========================================================
 // Googleマップへ渡す＋ルート情報をローカルに保存
 // =========================================================
@@ -5094,7 +5251,7 @@ window.openGoogleMapsRoute = function () {
 
     try {
         const history = JSON.parse(
-            localStorage.getItem("googleMapsRouteHistory") || "[]"
+            localStorage.getItem(getRouteHistoryKey()) || "[]"
         );
 
         // 新しい履歴を先頭に追加
@@ -5106,7 +5263,7 @@ window.openGoogleMapsRoute = function () {
 
         // 増えすぎないよう、新しいものから50件までにする
         localStorage.setItem(
-            "googleMapsRouteHistory",
+            getRouteHistoryKey(),
             JSON.stringify(updatedHistory.slice(0, 50))
         );
 
@@ -5133,6 +5290,35 @@ const MAPBOX_ROUTE_SOURCE_ID = "selected-spots-route";
 const MAPBOX_ROUTE_LAYER_ID = "selected-spots-route-line";
 const MAPBOX_ROUTE_ARROW_LAYER_ID = "selected-spots-route-arrow";
 const MAPBOX_ROUTE_ARROW_IMAGE = "selected-spots-route-arrow";
+
+// 歩き終えた区間（ルートの聖地に着いた・スタンプを取った所まで）を、太くはっきり塗る線
+const MAPBOX_ROUTE_DONE_SOURCE_ID = "selected-spots-route-done";
+const MAPBOX_ROUTE_DONE_LAYER_ID = "selected-spots-route-done-line";
+// 道順を出した時の回る地点（現在地 → 1か所目 → …）と区間ごとの線
+let mapboxRoutePoints = [];
+let mapboxRouteLegFeatures = [];
+// 今の塗った区間（同じなら描き直さない）
+let routeDoneKey = "";
+
+// 着いた聖地まで、区間を塗る（animate：新しく塗る時は1番目から伸ばして描く）
+function updateRouteProgress(animate) {
+    if (!map.getSource(MAPBOX_ROUTE_DONE_SOURCE_ID)) {
+        return;
+    }
+    const done = isMapboxRouteActive
+        ? mapboxRouteLegFeatures.filter(function (feature) {
+            const to = mapboxRoutePoints[feature.properties.index + 1];
+            return to && routeReachedIds.has(String(to.id));
+        })
+        : [];
+    const key = done.map(function (feature) { return feature.properties.index; }).join(",");
+    if (key === routeDoneKey) {
+        return;
+    }
+    routeDoneKey = key;
+    setRouteLine(MAPBOX_ROUTE_DONE_SOURCE_ID, done, animate);
+    map.getContainer().dataset.routeDone = key;
+}
 
 // 「地図上にルートを生成」を押す前の、回る順に聖地を結ぶ線（道に沿った線。読めない間は直線）
 const ROUTE_PREVIEW_SOURCE_ID = "selected-spots-preview";
@@ -5438,6 +5624,17 @@ function setupMapboxRouteLayer() {
         });
     }
 
+    if (!map.getSource(MAPBOX_ROUTE_DONE_SOURCE_ID)) {
+        routeDoneKey = "";
+        map.addSource(MAPBOX_ROUTE_DONE_SOURCE_ID, {
+            type: "geojson",
+            data: {
+                type: "FeatureCollection",
+                features: []
+            }
+        });
+    }
+
     // 進む向きの矢印の画像
     if (!map.hasImage(MAPBOX_ROUTE_ARROW_IMAGE)) {
         map.addImage(MAPBOX_ROUTE_ARROW_IMAGE, createRouteArrowImage());
@@ -5497,6 +5694,25 @@ function setupMapboxRouteLayer() {
         });
     }
 
+    // 歩き終えた区間：同じ色で太く、白い縁を付けて塗る（道順の線の上、矢印の下）
+    if (!map.getLayer(MAPBOX_ROUTE_DONE_LAYER_ID)) {
+        map.addLayer({
+            id: MAPBOX_ROUTE_DONE_LAYER_ID,
+            type: "line",
+            source: MAPBOX_ROUTE_DONE_SOURCE_ID,
+            layout: {
+                "line-join": "round",
+                "line-cap": "round"
+            },
+            paint: {
+                "line-color": ["coalesce", ["get", "color"], "#1976D2"],
+                "line-width": 9,
+                "line-opacity": 1,
+                "line-offset": 3
+            }
+        });
+    }
+
     if (!map.getLayer(MAPBOX_ROUTE_ARROW_LAYER_ID)) {
         map.addLayer({
             id: MAPBOX_ROUTE_ARROW_LAYER_ID,
@@ -5520,6 +5736,11 @@ function setupMapboxRouteLayer() {
 // 生成済みルートを消す
 function clearMapboxRoute() {
     setRouteLine(MAPBOX_ROUTE_SOURCE_ID, [], false);
+    mapboxRouteLegFeatures = [];
+    mapboxRoutePoints = [];
+    routeDoneKey = "";
+    setRouteLine(MAPBOX_ROUTE_DONE_SOURCE_ID, [], false);
+    map.getContainer().dataset.routeDone = "";
 }
 
 // Mapbox Directions API に、聖地を順に通る徒歩の道のりを頼む（coordinates は「経度,緯度;経度,緯度…」）
@@ -5717,6 +5938,13 @@ async function generateMapboxRoute() {
         );
 
         isMapboxRouteActive = true;
+
+        // 着いた聖地まで区間を塗る（もう着いている所があれば、すぐ塗る）
+        mapboxRoutePoints = routePoints;
+        mapboxRouteLegFeatures = legFeatures;
+        routeDoneKey = "";
+        updateRouteProgress(false);
+
         mapboxRouteSpotIds = new Set(
             routeSpots.map(function (spot) {
                 return String(spot.id);
@@ -5734,7 +5962,7 @@ async function generateMapboxRoute() {
         });
 
         map.fitBounds(bounds, {
-            padding: 90,
+            padding: getOverviewPadding(),
             maxZoom: 16,
             duration: 800
         });
@@ -5796,6 +6024,9 @@ document
 map.on("style.load", function () {
     setupMapboxRouteLayer();
     updateRoutePreview();
+    // 歩き終えた区間も描き直す
+    routeDoneKey = "";
+    updateRouteProgress(false);
 });
 
 // =========================================================
@@ -5909,6 +6140,42 @@ document
         "click",
         shareRoute
     );
+
+// 出かける前に、ルートの聖地のまわりの地図を圏外用に端末に残す（offline-map.js）
+document
+    .getElementById("save-route-map")
+    ?.addEventListener("click", async function () {
+        const button = this;
+        if (selectedSpots.length === 0) {
+            return;
+        }
+        if (navigator.onLine === false) {
+            window.showToast("圏外のため、地図を保存できません。電波のある所で押してください", "error");
+            return;
+        }
+        button.disabled = true;
+        window.showToast("圏外用に、ルートの周りの地図を保存しています…");
+        let lastShown = 0;
+        try {
+            const saved = await saveTilesAround(selectedSpots, function (done, total) {
+                // 進み具合は、ときどき知らせる
+                if (done === total || Date.now() - lastShown > 800) {
+                    lastShown = Date.now();
+                    window.showToast("地図を保存しています… " + done + " / " + total);
+                }
+            });
+            window.showToast(
+                saved > 0
+                    ? "ルートの周りの地図を保存しました。圏外でも地図が出ます"
+                    : "ルートの周りの地図は、もう保存してあります"
+            );
+        } catch (error) {
+            console.error("地図を保存できませんでした:", error);
+            window.showToast("地図を保存できませんでした", "error");
+        } finally {
+            button.disabled = false;
+        }
+    });
 
 // 今のルートを保存済みなら「保存済み」にする
 function updateSaveRouteButton() {

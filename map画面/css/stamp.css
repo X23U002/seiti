@@ -294,18 +294,60 @@
 }
 
 .section-head {
+    margin: 0 0 16px;
+    font-size: 15px;
+}
+
+/* 作品の見出し：押すと開く・たたむ */
+.section-toggle {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 16px;
+    width: 100%;
+    min-height: 32px;
+    padding: 0;
+    background: none;
+    border: none;
+    font: inherit;
+    font-weight: bold;
+    color: var(--color-primary);
+    text-align: left;
+    cursor: pointer;
 }
 
-.section-head h2 {
+.section-toggle:disabled {
+    cursor: default;
+}
+
+.section-toggle:focus-visible {
+    outline: 3px solid rgba(11, 60, 93, .45);
+    outline-offset: 4px;
+    border-radius: 6px;
+}
+
+.section-name {
     flex: 1;
     min-width: 0;
-    margin: 0;
-    font-size: 15px;
-    color: var(--color-primary);
+}
+
+.section-chevron {
+    flex-shrink: 0;
+    font-size: 14px;
+    color: var(--color-text-sub);
+    transition: transform .2s;
+}
+
+.stamp-section.is-closed {
+    padding-top: 12px;
+    padding-bottom: 12px;
+}
+
+.stamp-section.is-closed .section-head {
+    margin-bottom: 0;
+}
+
+.stamp-section.is-closed .section-chevron {
+    transform: rotate(-90deg);
 }
 
 .section-count {
@@ -348,6 +390,74 @@
     font-size: 28px;
     box-shadow: 0 4px 10px rgba(0, 0, 0, .12), 0 0 0 2px var(--color-accent);
     transition: transform .2s;
+}
+
+/* 前に開いた時から新しく取ったスタンプ：上からドンと押され、インクがにじむ。右上に NEW */
+.stamp-item.is-new {
+    position: relative;
+}
+
+.stamp-new-label {
+    position: absolute;
+    top: 0;
+    right: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #e53935;
+    color: #fff;
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: .04em;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .2);
+}
+
+.stamp-item.is-pressing .stamp-circle {
+    position: relative;
+    animation: stamp-press .65s cubic-bezier(.3, 1.4, .5, 1) both;
+    animation-delay: var(--press-delay, .2s);
+}
+
+/* 押した瞬間に、まわりにインクがにじむ */
+.stamp-item.is-pressing .stamp-circle::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 3px solid var(--color-accent);
+    opacity: 0;
+    animation: stamp-press-ink .7s ease-out both;
+    animation-delay: calc(var(--press-delay, .2s) + .3s);
+    pointer-events: none;
+}
+
+.stamp-item.is-pressing .stamp-new-label {
+    animation: stamp-new-pop .35s ease-out both;
+    animation-delay: calc(var(--press-delay, .2s) + .5s);
+}
+
+@keyframes stamp-press {
+    0% { opacity: 0; transform: translateY(-40px) scale(1.9) rotate(-14deg); }
+    55% { opacity: 1; transform: translateY(0) scale(.88) rotate(4deg); }
+    75% { transform: scale(1.06) rotate(-2deg); }
+    100% { opacity: 1; transform: none; }
+}
+
+@keyframes stamp-press-ink {
+    from { opacity: .8; transform: scale(.85); }
+    to { opacity: 0; transform: scale(1.45); }
+}
+
+@keyframes stamp-new-pop {
+    from { opacity: 0; transform: scale(.3); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stamp-item.is-pressing .stamp-circle,
+    .stamp-item.is-pressing .stamp-circle::after,
+    .stamp-item.is-pressing .stamp-new-label {
+        animation: none;
+    }
 }
 
 .stamp-item:hover .stamp-circle { transform: rotate(-6deg) scale(1.05); }

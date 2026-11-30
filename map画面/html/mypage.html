@@ -7,13 +7,13 @@
     <link rel="stylesheet" href="../css/common.css?v=f9624d5f">
     <link rel="stylesheet" href="../css/tab-bar.css?v=82026e7c">
     <link rel="stylesheet" href="../css/stamp-rank.css?v=966a0ec6">
-    <link rel="stylesheet" href="../css/mypage.css?v=333df5a9">
+    <link rel="stylesheet" href="../css/mypage.css?v=0c013352">
     <!-- アプリとして使う（ホーム画面に追加・オフライン。pwa.js） -->
     <link rel="manifest" href="../manifest.webmanifest">
     <meta name="theme-color" content="#0b3c5d">
     <link rel="apple-touch-icon" href="../images/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" href="../images/icons/icon-192.png">
-    <script src="../js/pwa.js?v=c08113cc" defer></script>
+    <script src="../js/pwa.js?v=1b0cc35c" defer></script>
 </head>
 <body>
 
@@ -28,10 +28,10 @@
         <section class="profile-card">
             <div class="profile-icon" id="current-icon" aria-hidden="true">👤</div>
             <div class="profile-info">
-                <h2 class="user-name" id="current-name">田中 太郎</h2>
+                <h2 class="user-name" id="current-name">ゲスト</h2>
                 <p class="user-id" id="current-user-id">ID: ゲスト</p>
             </div>
-            <button type="button" class="edit-profile-btn" onclick="openEditModal()">
+            <button type="button" class="edit-profile-btn" id="edit-profile-btn" onclick="openEditModal()">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>
                 編集
             </button>
@@ -108,12 +108,12 @@
                 <span class="menu-text">聖地を登録する</span>
                 <svg class="icon menu-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
             </button>
-            <button type="button" class="menu-item" onclick="location.href='guide.html'">
+            <button type="button" class="menu-item" onclick="location.href='guide.html?from=mypage'">
                 <span class="menu-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/></svg></span>
                 <span class="menu-text">操作ガイド</span>
                 <svg class="icon menu-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
             </button>
-            <button type="button" class="menu-item" onclick="location.href='information.html'">
+            <button type="button" class="menu-item" onclick="location.href='information.html?from=mypage'">
                 <span class="menu-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
                 <span class="menu-text">お問い合わせ</span>
                 <svg class="icon menu-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
@@ -126,8 +126,15 @@
             </button>
         </nav>
 
+        <!-- ログインしていない時：ログアウトの代わりに、ログイン・新規登録（mypage.js の showGuestProfile） -->
+        <div class="guest-account" id="guest-account" hidden>
+            <p class="guest-account-note">ログインすると、スタンプ・お気に入り・ルートを保存できます</p>
+            <a href="login.html?next=mypage.html" class="btn btn-primary">ログイン</a>
+            <a href="newaccount.html" class="btn btn-secondary">新規登録（無料）</a>
+        </div>
+
         <!-- ログアウト -->
-        <button type="button" class="logout-btn" onclick="openLogoutModal()">
+        <button type="button" class="logout-btn" id="logout-btn" onclick="openLogoutModal()">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5M15 12H4"/></svg>
             ログアウト
         </button>
@@ -177,11 +184,11 @@
         </div>
     </div>
 
-    <script src="../js/common.js?v=bdcf06ca"></script>
+    <script src="../js/common.js?v=ad86c427"></script>
     <script src="../js/tab-bar.js?v=f5e177d7"></script>
     <script src="../js/stamp-rank.js?v=c4ce732e"></script>
     <script src="../js/badges.js?v=5a082dfc"></script>
-    <script src="../js/mypage.js?v=278719c8"></script>
+    <script src="../js/mypage.js?v=dce60d99"></script>
     <!-- 獲得したスタンプをDBから読み込んで表示する -->
     <script type="module">
         import { loadStampBook } from "../js/stamp-db.js?v=4e60fcbf";
@@ -196,7 +203,7 @@
         // ニックネームはDBの内容を正とする（別の端末で変えた時も反映される）
         import { loadUserName, saveUserName } from "../js/profile-db.js?v=8fef035d";
         import { auth, getCurrentUser } from "../js/firebase-db.js?v=61accae5";
-        import { clearLoginState } from "../js/login-state.js?v=3858a481";
+        import { clearLoginState } from "../js/login-state.js?v=40299cf5";
         import { signOut } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
 
         window.firebaseSignOut = async function () {
@@ -207,6 +214,10 @@
         const user = await getCurrentUser();
         const userId = user ? user.uid : null;
         showAccount(user ? user.email : null);
+        if (!user) {
+            // ログインしていない時は、端末に残った前の人の名前・アイコンを出さない
+            showGuestProfile();
+        }
         if (userId) {
             // 管理者なら管理ページへの入口を出す（読めなければ管理者ではない）
             // 広告ブロックなどで Firestore の通信が止められても読めるよう、予備の読み方がある読み込みを使う
