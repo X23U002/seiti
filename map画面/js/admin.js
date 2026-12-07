@@ -11,6 +11,7 @@
 // ==========================================
 import {
     collection,
+    deleteField,
     doc,
     getDoc,
     getDocs,
@@ -812,9 +813,16 @@ document.getElementById("approve-form").addEventListener("submit", async functio
         season: season,
         episode: episode
     };
-    // 訪れる人への情報（空欄は空の文字にする）
+    // 訪れる人への情報（任意）。入力した項目だけを保存する
+    // （空欄まで送ると、この項目をまだ許可していない Firestore のルールでは、保存そのものが断られる）
+    // 編集で空にした項目は、聖地のデータから消す
     VISIT_FIELDS.forEach(function (field) {
-        fields[field.key] = document.getElementById("ap-" + field.key).value.trim();
+        const value = document.getElementById("ap-" + field.key).value.trim();
+        if (value) {
+            fields[field.key] = value;
+        } else if (formMode === "edit" && editingSpot.data[field.key] !== undefined) {
+            fields[field.key] = deleteField();
+        }
     });
 
     try {
@@ -824,7 +832,13 @@ document.getElementById("approve-form").addEventListener("submit", async functio
             batch.update(doc(db, "spot", editingSpot.id), fields);
             await batch.commit();
 
-            Object.assign(editingSpot.data, fields);
+            Object.keys(fields).forEach(function (key) {
+                if (VISIT_FIELDS.some(function (field) { return field.key === key; }) && typeof fields[key] !== "string") {
+                    delete editingSpot.data[key];
+                } else {
+                    editingSpot.data[key] = fields[key];
+                }
+            });
             notify("「" + spotName + "」を保存しました");
         } else {
             const spotRef = doc(collection(db, "spot"));

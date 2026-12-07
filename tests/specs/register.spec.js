@@ -53,4 +53,13 @@ test("ピンと期・話を入れて申請すると、管理ページの確認�
     await expect(page.locator("#ap-episode")).toHaveValue("12");
     await expect(page.locator("#ap-spot-info")).toHaveValue("久美子が走る場面。\n2行目");
     await expect(page.locator("#ap-coord-text")).toContainText("緯度");
+
+    // そのまま地図に追加できる（訪れる人への情報は空欄なので、その項目は送らない）
+    await page.click("#ap-submit");
+    await expect(page.locator("#toast")).toContainText("地図に追加しました");
+    const store = await readStore(page);
+    const added = Object.values(store.spot).find((spot) => spot.spot_name === "テストの橋");
+    expect(added).toMatchObject({ title_name: "響け！ユーフォニアム", season: 1, episode: 12 });
+    ["open_hours", "closed_days", "fee", "access", "caution"].forEach((key) => expect(added).not.toHaveProperty(key));
+    expect(Object.values(store.request_spot)[0].request_state).toBe("完了");
 });

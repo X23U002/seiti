@@ -28,6 +28,8 @@ export class GeoPoint {
 
 export function getFirestore() { return {}; }
 export function serverTimestamp() { return SERVER_TIME; }
+const DELETE_FIELD = { __delete: true };
+export function deleteField() { return DELETE_FIELD; }
 export function collection(_db, ...path) { return { path: path.join("/") }; }
 export function where(field, _op, value) { return { field, value }; }
 export function query(col, ...filters) { return { path: col.path, filters }; }
@@ -134,6 +136,7 @@ function applyUpdate(store, collectionName, id, data) {
     if (!current) throw Object.assign(new Error("No document to update: " + collectionName + "/" + id), { code: "not-found" });
     if (!canChange(collectionName, id, current)) throw denied("update " + collectionName);
     const merged = Object.assign({}, current, mapValues(data, encode));
+    Object.keys(data).forEach((key) => { if (data[key] === DELETE_FIELD) delete merged[key]; });
     if (collectionName === "spot" && !spotOk(merged)) throw denied("spot " + Object.keys(merged).sort().join(","));
     if (collectionName === "course" && !courseOk(data)) throw denied("course " + Object.keys(data).sort().join(","));
     if (collectionName === "work" && !workOk(data)) throw denied("work " + Object.keys(data).sort().join(","));
