@@ -228,6 +228,31 @@ test.describe("3D 表示の重なったピン（three.js を使う）", () => {
         await list.locator(".overlap-list-item", { hasText: "超かぐや姫！" }).click();
         await expect(page.locator(".popup-card .popup-title")).toHaveText("超かぐや姫！");
     });
+
+    test("TC-032（3D・遠く）立体のピンが出る範囲の外では、まとめたピンの数も消える", async ({ page }) => {
+        const [oshi, kaguya] = SPOTS.filter((spot) => spot.spot_name === "東京ドーム");
+        await serveThree(page);
+        await seed(page);
+        await openMap(page);
+        await page.click("#toggle-view-btn");
+        await expect.poll(() => page.evaluate(() => window.__map.getPitch())).toBeGreaterThan(30);
+        await page.evaluate(([lng, lat]) => window.__map.jumpTo({ center: [lng, lat], zoom: 16, bearing: 0 }), [oshi.coord.longitude, oshi.coord.latitude]);
+        const group = page.locator(`.overlap-pin[data-group-key="group:${[oshi.id, kaguya.id].sort().join(",")}"]`);
+        const count = group.locator(".overlap-pin-count");
+        const countShown = () => count.evaluate((el) => getComputedStyle(el).visibility === "visible" && Number(getComputedStyle(el).opacity) > 0.5);
+        await expect.poll(() => group.evaluate((el) => getComputedStyle(el.closest(".mapboxgl-marker") || el).visibility), { timeout: 20000 }).toBe("hidden");
+        // 近くでは数が出ている
+        await expect.poll(countShown, { timeout: 10000 }).toBe(true);
+
+        // 南へ離れると（東京ドームは画面の奥・出す範囲の外）、立体のピンと一緒に数も消える
+        await page.evaluate(([lng, lat]) => window.__map.jumpTo({ center: [lng, lat - 0.05] }), [oshi.coord.longitude, oshi.coord.latitude]);
+        await expect.poll(() => group.getAttribute("data-pin-far"), { timeout: 10000 }).toBe("1");
+        await expect.poll(countShown).toBe(false);
+
+        // 戻ると、また出る
+        await page.evaluate(([lng, lat]) => window.__map.jumpTo({ center: [lng, lat] }), [oshi.coord.longitude, oshi.coord.latitude]);
+        await expect.poll(countShown, { timeout: 10000 }).toBe(true);
+    });
 });
 
 test("TC-015 縮小した時のまとめ：数字の丸にまとまり、押すと拡大。点を押すと詳細が開く", async ({ page }) => {
