@@ -882,3 +882,44 @@ test("まとめたピンは、ズームしても聖地の場所からずれな�
         expect(Math.abs(box.y + box.height - (mapBox.y + point.y))).toBeLessThan(2);
     }
 });
+
+test("聖地の写真が2枚以上（(2)・(3)… を付けた名前）あれば、横にすべらせて見られ、大きくしても移れる", async ({ page }) => {
+    const bridge = spotNamed("宇治橋");
+    const station = spotNamed("京阪宇治駅");
+    const data = withSpots({});
+    // tomozaki_s2816.jpg には (2)〜(5) がある
+    data.spot[bridge.id].image_url = "images/spots/tomozaki/tomozaki_s2816.jpg";
+    data.spot[station.id].image_url = "images/spots/tomozaki/tomozaki_s2817.jpg";
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await seed(page, { data });
+    await page.goto("html/map.html?spot=" + bridge.id);
+
+    const gallery = page.locator(".popup-card .popup-gallery");
+    await expect(gallery.locator("img")).toHaveCount(5);
+    await expect(gallery.locator("img").nth(1)).toHaveAttribute("src", "../images/spots/tomozaki/tomozaki_s2816(2).jpg");
+    const count = page.locator(".popup-card .popup-gallery-count");
+    await expect(count).toHaveText("1 / 5");
+
+    // 点を押すと、その写真へ移る
+    await page.locator(".popup-card .popup-gallery-dot").nth(2).click();
+    await expect(count).toHaveText("3 / 5");
+    await expect(page.locator(".popup-card .popup-gallery-dot").nth(2)).toHaveAttribute("aria-current", "true");
+
+    // 押すと大きく見られ、› ・矢印キーで移れる
+    await gallery.locator("img").nth(2).click();
+    const viewer = page.locator(".image-viewer");
+    await expect(viewer.locator(".image-viewer-count")).toHaveText("3 / 5");
+    await viewer.locator(".image-viewer-next").click();
+    await expect(viewer.locator(".image-viewer-count")).toHaveText("4 / 5");
+    await expect(viewer.locator("img")).toHaveAttribute("src", /tomozaki_s2816\(4\)\.jpg$/);
+    await page.keyboard.press("ArrowLeft");
+    await expect(viewer.locator(".image-viewer-count")).toHaveText("3 / 5");
+    await page.keyboard.press("Escape");
+    await expect(viewer).toHaveCount(0);
+
+    // 1枚だけの聖地は、今までどおり1枚
+    await page.goto("html/map.html?spot=" + station.id);
+    await expect(page.locator(".popup-card .popup-image img")).toHaveCount(1);
+    await expect.poll(() => page.locator(".popup-card .popup-image").getAttribute("data-gallery")).toBe("single");
+    await expect(page.locator(".popup-card .popup-gallery")).toHaveCount(0);
+});

@@ -27,7 +27,7 @@ import {
 } from "./map-text.js?v=2c4e86eb";
 
 // 聖地の画像（GitHub の map画面/images/spots/ に置いたもの）
-import { getSpotImageSrc } from "./spot-image.js?v=59165daf";
+import { findSpotPhotos, getSpotImageSrc } from "./spot-image.js?v=3f8dae07";
 
 // 聖地を訪れる人への情報（入れる時間・定休日など）とマナー
 import { getVisitInfo } from "./spot-info.js?v=926febaf";
@@ -332,7 +332,7 @@ if (new URLSearchParams(location.search).has("walktest")) {
 let pin3DLayer = null;
 
 function loadPin3DLayer() {
-    import("./pin-3d-layer.js?v=d7ebfe9a")
+    import("./pin-3d-layer.js?v=3bbafe80")
         .then(function (module) {
             pin3DLayer = module.createGLBPinLayer(map, {
                 // 輪っかの頭に白い球、角ばった先端のピン。差し替える時は名前も変える（端末に残った古いモデルを使わないように）
@@ -2227,6 +2227,9 @@ function createSpotPopup(buildHTML, data, longitude, latitude) {
 
             // スマホでは、なぞって閉じる・全画面に広げる
             enableSheetDrag(popup);
+
+            // 写真が2枚以上あれば、横にすべらせて見るギャラリーにする
+            setupPhotoGallery(popup.getElement().querySelector(".popup-image"));
 
             // 近くの聖地は開いた時に作る（スタンプの✓も最新にするため）
             renderNearbySpots(
@@ -6293,9 +6296,72 @@ map.on(
 );
 
 // ==========================================
-// 聖地の詳細の画像を押すと、画面いっぱいに大きく見る
+// 聖地の写真が2枚以上ある時：横にすべらせて見るギャラリー（何枚目か・点で分かる）
+// 2枚目からは 1枚目の名前に (2)・(3)… を付けて置く（spot-image.js の findSpotPhotos）
 // ==========================================
-function openImageViewer(src, alt) {
+async function setupPhotoGallery(box) {
+    if (!box || box.classList.contains("no-image") || box.dataset.gallery) return;
+    const first = box.querySelector("img");
+    if (!first) return;
+    box.dataset.gallery = "checking";
+
+    const photos = await findSpotPhotos(first.getAttribute("src"));
+    if (photos.length < 2 || !box.isConnected || box.classList.contains("no-image")) {
+        box.dataset.gallery = "single";
+        return;
+    }
+    box.dataset.gallery = String(photos.length);
+    box.classList.add("is-gallery");
+
+    const track = document.createElement("div");
+    track.className = "popup-gallery";
+    track.setAttribute("aria-label", "聖地の写真（" + photos.length + "枚。横にすべらせて見られます）");
+    photos.forEach(function (src, index) {
+        const image = document.createElement("img");
+        image.src = src;
+        image.alt = "スポット画像（" + (index + 1) + " / " + photos.length + "）";
+        image.dataset.index = String(index);
+        if (index > 0) image.loading = "lazy";
+        track.appendChild(image);
+    });
+    first.replaceWith(track);
+
+    // 何枚目か（1 / 5）と、押すとその写真へ移る点
+    const count = document.createElement("span");
+    count.className = "popup-gallery-count";
+    const dots = document.createElement("div");
+    dots.className = "popup-gallery-dots";
+    photos.forEach(function (_, index) {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "popup-gallery-dot";
+        dot.setAttribute("aria-label", (index + 1) + "枚目の写真");
+        dot.addEventListener("click", function (event) {
+            event.stopPropagation();
+            track.scrollTo({ left: index * track.clientWidth, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+        });
+        dots.appendChild(dot);
+    });
+    box.append(count, dots);
+
+    const show = function () {
+        const index = Math.max(0, Math.min(photos.length - 1, Math.round(track.scrollLeft / Math.max(1, track.clientWidth))));
+        count.textContent = (index + 1) + " / " + photos.length;
+        dots.querySelectorAll(".popup-gallery-dot").forEach(function (dot, i) {
+            dot.setAttribute("aria-current", String(i === index));
+        });
+    };
+    track.addEventListener("scroll", show, { passive: true });
+    show();
+}
+
+// ==========================================
+// 聖地の詳細の画像を押すと、画面いっぱいに大きく見る（写真が何枚もあれば、‹ › ・なぞる・矢印キーで移る）
+// ==========================================
+function openImageViewer(srcs, startIndex, alt) {
+    const list = Array.isArray(srcs) ? srcs : [srcs];
+    let index = Math.max(0, Math.min(list.length - 1, startIndex || 0));
+
     const viewer = document.createElement("div");
     viewer.className = "image-viewer";
     viewer.setAttribute("role", "dialog");
@@ -6303,7 +6369,6 @@ function openImageViewer(src, alt) {
     viewer.setAttribute("aria-label", "画像を大きく表示");
 
     const image = document.createElement("img");
-    image.src = src;
     image.alt = alt || "";
     const close = document.createElement("button");
     close.type = "button";
@@ -6312,14 +6377,67 @@ function openImageViewer(src, alt) {
     close.textContent = "×";
     viewer.append(image, close);
 
+    let count = null;
+    const move = function (step) {
+        index = (index + step + list.length) % list.length;
+        show();
+    };
+    if (list.length > 1) {
+        [["image-viewer-prev", "前の写真", "‹", -1], ["image-viewer-next", "次の写真", "›", 1]].forEach(function (item) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = item[0];
+            button.setAttribute("aria-label", item[1]);
+            button.textContent = item[2];
+            button.addEventListener("click", function (event) {
+                event.stopPropagation();
+                move(item[3]);
+            });
+            viewer.appendChild(button);
+        });
+        count = document.createElement("span");
+        count.className = "image-viewer-count";
+        viewer.appendChild(count);
+
+        // 横になぞって移る
+        let startX = null;
+        viewer.addEventListener("touchstart", function (event) {
+            startX = event.touches[0].clientX;
+        }, { passive: true });
+        viewer.addEventListener("touchend", function (event) {
+            if (startX === null) return;
+            const dx = event.changedTouches[0].clientX - startX;
+            startX = null;
+            if (Math.abs(dx) > 40) {
+                viewer.dataset.swiped = "1";
+                move(dx < 0 ? 1 : -1);
+            }
+        });
+    }
+
+    function show() {
+        image.src = list[index];
+        if (count) count.textContent = (index + 1) + " / " + list.length;
+    }
+    show();
+
     function onKey(event) {
         if (event.key === "Escape") closeViewer();
+        if (list.length > 1 && event.key === "ArrowRight") move(1);
+        if (list.length > 1 && event.key === "ArrowLeft") move(-1);
     }
     function closeViewer() {
         viewer.remove();
         document.removeEventListener("keydown", onKey);
     }
-    viewer.addEventListener("click", closeViewer);
+    viewer.addEventListener("click", function () {
+        // なぞって写真を移った時は閉じない
+        if (viewer.dataset.swiped) {
+            delete viewer.dataset.swiped;
+            return;
+        }
+        closeViewer();
+    });
     document.addEventListener("keydown", onKey);
     document.body.appendChild(viewer);
     close.focus();
@@ -6327,5 +6445,12 @@ function openImageViewer(src, alt) {
 
 document.addEventListener("click", function (event) {
     const image = event.target.closest(".popup-image:not(.no-image) img");
-    if (image) openImageViewer(image.currentSrc || image.src, image.alt);
+    if (!image) return;
+    const gallery = image.closest(".popup-gallery");
+    if (gallery) {
+        const srcs = Array.from(gallery.querySelectorAll("img")).map(function (item) { return item.currentSrc || item.src; });
+        openImageViewer(srcs, Number(image.dataset.index) || 0, image.alt);
+    } else {
+        openImageViewer(image.currentSrc || image.src, 0, image.alt);
+    }
 });

@@ -5,7 +5,7 @@
 // ==========================================
 import { getTitleColor, getTitleName } from "./title-colors.js?v=62cd810d";
 import { compareEpisodeKeys, formatEpisodeKey, getSpotEpisodeKey, getSpotEpisodeLabel, parseEpisode } from "./episode.js?v=9a2ff22f";
-import { getSpotImageSrc } from "./spot-image.js?v=59165daf";
+import { getSpotImageSrc } from "./spot-image.js?v=3f8dae07";
 import { courseDistance, formatCourseLength } from "./course.js?v=5729311e";
 import { loadCourses, loadMyStampCounts, loadSpots, loadWorkDescriptions, readCachedSpots } from "./public-data.js?v=5183f404";
 

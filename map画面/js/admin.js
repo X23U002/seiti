@@ -25,7 +25,7 @@ import { encodeGeohash } from "./geohash.js?v=fe42fce1";
 import { isAiPlanAvailable, requestAiPlan } from "./ai-plan.js?v=39fb6815";
 import { getTitleColor, registerTitles } from "./title-colors.js?v=62cd810d";
 import { getSpotEpisodeLabel, parseEpisode } from "./episode.js?v=9a2ff22f";
-import { getSpotImageSrc, normalizeSpotImage } from "./spot-image.js?v=59165daf";
+import { getSpotImageSrc, normalizeSpotImage } from "./spot-image.js?v=3f8dae07";
 import { VISIT_FIELDS } from "./spot-info.js?v=926febaf";
 import {
     COURSE_COLLECTION,
