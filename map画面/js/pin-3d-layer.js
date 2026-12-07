@@ -134,6 +134,10 @@ export function createGLBPinLayer(map, options = {}) {
 
             element.style.visibility = visible ? "hidden" : "";
             element.style.pointerEvents = visible ? "none" : "";
+            if (!visible) {
+                element.style.removeProperty("--pin-3d-opacity");
+                delete element.dataset.pinFar;
+            }
         });
 
         canvas.style.visibility = visible ? "visible" : "hidden";
@@ -489,6 +493,13 @@ export function createGLBPinLayer(map, options = {}) {
                 material.opacity = opacity;
             });
 
+            // まとめたピンの数（元のピンに出している）も、立体と一緒に薄くし、出す範囲の外では消す
+            if (element) {
+                const shown = model.anchor.visible ? opacity : 0;
+                element.style.setProperty("--pin-3d-opacity", String(shown));
+                element.dataset.pinFar = model.anchor.visible ? "" : "1";
+            }
+
             model.ring.visible = selected;
 
             if (selected) {
@@ -540,6 +551,10 @@ export function createGLBPinLayer(map, options = {}) {
 
             element.style.visibility = visible ? "hidden" : "";
             element.style.pointerEvents = visible ? "none" : "";
+            if (!visible) {
+                element.style.removeProperty("--pin-3d-opacity");
+                delete element.dataset.pinFar;
+            }
         });
 
         canvas.style.visibility = visible ? "visible" : "hidden";

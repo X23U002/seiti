@@ -67,3 +67,44 @@ export function getSpotImageSrc(imageUrl) {
 
     return "../" + encodeURI(String(imageUrl).replace(/^\/+/, ""));
 }
+
+// ---------- 1つの聖地に複数の写真 ----------
+// 2枚目からは、1枚目と同じ名前に (2)・(3)… を付けて同じフォルダに置く
+//   例：tomozaki/tomozaki_s2816.jpg → tomozaki_s2816(2).jpg・tomozaki_s2816(3).jpg …
+// 置いてある分だけ、順に読めるか確かめて見つける（途中の番号が無ければそこまで）
+export const MAX_SPOT_PHOTOS = 10;
+
+// 1枚目の画像の URL（getSpotImageSrc の値）から、n 枚目の URL を作る（作れなければ空文字）
+export function numberedPhotoSrc(src, number) {
+    const match = /^(.*?)(\.[A-Za-z0-9]+)$/.exec(String(src || ""));
+    if (!match || /^https?:\/\//i.test(src)) return "";
+    return match[1] + "(" + number + ")" + match[2];
+}
+
+const photoLists = new Map();
+
+function canLoad(src) {
+    return new Promise(function (resolve) {
+        const image = new Image();
+        image.onload = function () { resolve(true); };
+        image.onerror = function () { resolve(false); };
+        image.src = src;
+    });
+}
+
+// 1枚目を含めた、その聖地の写真の URL の一覧（1枚目しか無ければ [src]）
+export function findSpotPhotos(src) {
+    if (!src) return Promise.resolve([]);
+    if (!photoLists.has(src)) {
+        photoLists.set(src, (async function () {
+            const list = [src];
+            for (let number = 2; number <= MAX_SPOT_PHOTOS; number++) {
+                const next = numberedPhotoSrc(src, number);
+                if (!next || !(await canLoad(next))) break;
+                list.push(next);
+            }
+            return list;
+        })());
+    }
+    return photoLists.get(src);
+}
