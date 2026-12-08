@@ -26,7 +26,10 @@ test("管理ページで訪れる人への情報を入れると、聖地の詳�
     await page.click("#ap-submit");
     await expect(page.locator("#toast")).toContainText("保存しました");
     const saved = (await readStore(page)).spot[bridge.id];
-    expect(saved).toMatchObject({ open_hours: "24時間", fee: "無料", closed_days: "", access: "", caution: "車道が近いので、写真は歩道から" });
+    expect(saved).toMatchObject({ open_hours: "24時間", fee: "無料", caution: "車道が近いので、写真は歩道から" });
+    // 空欄の項目は保存しない（まだこの項目を許可していないルールでも、保存できるように）
+    expect(saved).not.toHaveProperty("closed_days");
+    expect(saved).not.toHaveProperty("access");
 
     await page.goto("html/map.html?spot=" + bridge.id);
     await expect(visit.locator(".popup-visit-item dt")).toHaveText(["入れる時間", "料金", "注意"]);
@@ -38,6 +41,14 @@ test("管理ページで訪れる人への情報を入れると、聖地の詳�
     await page.fill("#spot-search", "宇治橋");
     await page.locator("#spot-list .spot-item button", { hasText: "編集" }).first().click();
     await expect(page.locator("#ap-open_hours")).toHaveValue("24時間");
+
+    // 空にして保存すると、その項目は消える
+    await page.fill("#ap-fee", "");
+    await page.click("#ap-submit");
+    await expect(page.locator("#toast")).toContainText("保存しました");
+    const cleared = (await readStore(page)).spot[bridge.id];
+    expect(cleared).not.toHaveProperty("fee");
+    expect(cleared).toMatchObject({ open_hours: "24時間" });
 });
 
 test.describe("ルート案内の聖地に近づいた時", () => {
