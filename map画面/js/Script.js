@@ -2014,6 +2014,15 @@ window.addEventListener("seiti:stamp-collected", function (event) {
         routeReachedIds.add(id);
         updateRouteProgress(true);
     }
+
+    // ランキングの自分の数もすぐ更新する（スタンプ帳などを開くのを待たない）
+    import("./ranking-db.js?v=5aa706e4")
+        .then(function (ranking) {
+            return ranking.syncMyRankingWithSpots(spots);
+        })
+        .catch(function (error) {
+            console.warn("ランキングを更新できませんでした:", error);
+        });
 });
 
 // ルート案内をたたんだ時の1行（「次：宇治橋・あと約350m」）。

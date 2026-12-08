@@ -14,7 +14,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
 
 import { db, getCurrentUser } from "./firebase-db.js?v=61accae5";
-import { fetchCollection, getOneDoc } from "./public-data.js?v=a56acb17";
+import { fetchCollection, getOneDoc, queryMine } from "./public-data.js?v=a56acb17";
+import { getTitleName } from "./title-colors.js?v=62cd810d";
 
 export const RANKING_COLLECTION = "ranking";
 export const RANKING_ICON_DEFAULT = "👤";
@@ -78,6 +79,25 @@ export async function syncMyRanking(stamps, options) {
         // 保存できない環境では何もしない
     }
     return entry;
+}
+
+// 地図でスタンプを取った直後に使う：自分のスタンプを読み直し、地図が読んだ聖地の一覧（spots）と合わせて数え、書く
+// （スタンプ帳のように聖地の一覧まで読み直さない。削除された聖地のスタンプは数えない）
+export async function syncMyRankingWithSpots(spots) {
+    const user = await getCurrentUser();
+    if (!user || !Array.isArray(spots) || !spots.length) return null;
+
+    const spotById = new Map(spots.map(function (spot) { return [String(spot.id), spot]; }));
+    const seen = new Set();
+    const stamps = [];
+    (await queryMine("stamp")).forEach(function (stampDoc) {
+        const spotId = stampDoc.data().spot_id && String(stampDoc.data().spot_id.id);
+        const spot = spotId && spotById.get(spotId);
+        if (!spot || seen.has(spotId)) return;
+        seen.add(spotId);
+        stamps.push({ id: spotId, anime: getTitleName(spot) });
+    });
+    return syncMyRanking(stamps);
 }
 
 // 全員のランキングを読む（[{ id, user_name, icon, spot_count, title_counts }]）

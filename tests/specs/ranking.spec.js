@@ -98,3 +98,22 @@ test("ランキング：スタンプ帳・マイページを開くと自分の�
     // 下のタブはマイページが選ばれている
     await expect(page.locator(".tab-bar [aria-current=page]")).toContainText("マイページ");
 });
+
+test("ランキング：地図でスタンプを取ると、すぐ自分の数が更新される（スタンプ帳などを開かなくても）", async ({ page }) => {
+    // 今までは宇治橋の2回だけ（1か所）。ランキングにもそう書いてある
+    const start = data();
+    start.stamp = { a: stampAt(bridge, 1), b: stampAt(bridge, 2) };
+    start.ranking.uid2 = other("巡礼者", "👤", 1, { [EUPHO]: 1 });
+    await seed(page, { ...MEMBER, data: start });
+    await page.goto("html/map.html?spot=" + station.id);
+    await expect(page.locator(".popup-card .stamp-button")).toBeVisible();
+
+    await page.evaluate((id) => window.setStampTestLocation(id, 10), station.id);
+    await page.evaluate((id) => window.collectStamp(id), station.id);
+    await expect.poll(async () => (await readStore(page)).ranking.uid2.spot_count).toBe(2);
+    expect((await readStore(page)).ranking.uid2.title_counts).toEqual({ [EUPHO]: 2 });
+
+    // ランキングを開くと、もう2か所になっている
+    await page.goto("html/ranking.html");
+    await expect(page.locator("#ranking-list .is-me .ranking-score")).toHaveText("2か所");
+});
