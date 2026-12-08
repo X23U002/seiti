@@ -55,6 +55,13 @@ function fromRestValue(value) {
     }
     if ("timestampValue" in value) return value.timestampValue;
     if ("arrayValue" in value) return (value.arrayValue.values || []).map(fromRestValue);
+    if ("mapValue" in value) {
+        const map = {};
+        Object.keys(value.mapValue.fields || {}).forEach(function (key) {
+            map[key] = fromRestValue(value.mapValue.fields[key]);
+        });
+        return map;
+    }
     return null;
 }
 

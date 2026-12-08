@@ -98,19 +98,26 @@
     </div>
 
     <script src="../js/common.js?v=ad86c427"></script>
-    <script src="../js/tab-bar.js?v=f5e177d7"></script>
+    <script src="../js/tab-bar.js?v=04e5f80c"></script>
     <script src="../js/stamp-rank.js?v=c4ce732e"></script>
     <script src="../js/badges.js?v=5a082dfc"></script>
     <script src="../js/share-card.js?v=2da8df97"></script>
     <script src="../js/stamp.js?v=99f5f65b"></script>
     <!-- 獲得したスタンプをDBから読み込んで表示する -->
     <script type="module">
-        import { loadStampBook } from "../js/stamp-db.js?v=4e60fcbf";
+        import { loadStampBook } from "../js/stamp-db.js?v=36bf5607";
         import { getCurrentUser } from "../js/firebase-db.js?v=61accae5";
+        import { syncMyRanking } from "../js/ranking-db.js?v=d1e2f9fe";
 
         Promise.all([loadStampBook(), getCurrentUser().catch(function () { return null; })]).then(function ([book, user]) {
             // ログインしている人（新しく取ったスタンプを、人ごとに覚えるのに使う）
             showStamps(book.stamps || [], book.stamps === null ? "guest" : "ready", book.summary, user ? user.uid : null);
+            // ランキングの自分の数を最新にする（数が変わった時だけ書く）
+            if (book.stamps) {
+                syncMyRanking(book.stamps).catch(function (error) {
+                    console.warn("ランキングを更新できませんでした:", error);
+                });
+            }
         }, function (error) {
             console.error("スタンプの読み込みに失敗しました:", error);
             showStamps([], "error");

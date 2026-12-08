@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ランキング - 聖地巡礼NAVI</title>
+    <link rel="stylesheet" href="../css/common.css?v=f9624d5f">
+    <link rel="stylesheet" href="../css/tab-bar.css?v=82026e7c">
+    <link rel="stylesheet" href="../css/ranking.css?v=d459ac48">
+    <!-- アプリとして使う（ホーム画面に追加・オフライン。pwa.js） -->
+    <link rel="manifest" href="../manifest.webmanifest">
+    <meta name="theme-color" content="#0b3c5d">
+    <link rel="apple-touch-icon" href="../images/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" href="../images/icons/icon-192.png">
+    <script src="../js/pwa.js?v=6993b20d" defer></script>
+</head>
+<body>
+
+    <!-- アプリ共通ヘッダー -->
+    <header class="app-header">
+        <a href="mypage.html" class="back-btn" aria-label="マイページに戻る">＜ マイページ</a>
+        <h1>ランキング</h1>
+    </header>
+
+    <main class="content">
+
+        <!-- 自分の順位（ログインしていない時は、ログインの案内） -->
+        <section class="card my-rank" id="my-rank" aria-live="polite" hidden></section>
+
+        <!-- 全体・作品ごとの切りかえ -->
+        <div class="ranking-filter">
+            <label for="ranking-title">ランキング</label>
+            <select id="ranking-title">
+                <option value="">すべての作品</option>
+            </select>
+        </div>
+
+        <!-- 読み込み中 -->
+        <div class="card empty-state is-loading" id="ranking-loading" role="status" aria-label="読み込み中">
+            <span class="skeleton-line is-title"></span>
+            <span class="skeleton-line"></span>
+            <span class="skeleton-line"></span>
+            <span class="skeleton-line is-short"></span>
+        </div>
+
+        <!-- 読み込めなかった時・まだだれもいない時 -->
+        <div class="card empty-state" id="ranking-empty" hidden>
+            <div class="empty-state-icon" aria-hidden="true">🏆</div>
+            <p id="ranking-empty-text">まだランキングに載っている人がいません</p>
+            <small id="ranking-empty-sub">聖地でスタンプを取ると、ランキングに載ります</small>
+        </div>
+
+        <ol class="ranking-list" id="ranking-list" aria-label="ランキング" hidden></ol>
+
+        <p class="ranking-note">
+            スタンプを取った聖地の数で並べています（同じ聖地で何回取っても1か所）。<br>
+            自分の数は、スタンプ帳・マイページ・このページを開いた時に更新されます。ランキングにはニックネームとアイコンが表示されます。
+        </p>
+    </main>
+
+    <script src="../js/common.js?v=ad86c427"></script>
+    <script src="../js/tab-bar.js?v=04e5f80c"></script>
+    <script type="module" src="../js/ranking.js?v=ed6d94de"></script>
+</body>
+</html>

@@ -93,6 +93,11 @@
                 <span class="menu-badge" id="inbox-badge" hidden>0</span>
                 <svg class="icon menu-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
             </button>
+            <button type="button" class="menu-item" onclick="location.href='ranking.html'">
+                <span class="menu-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 6h3v1a3 3 0 0 1-3 3M7 6H4v1a3 3 0 0 0 3 3"/></svg></span>
+                <span class="menu-text">ランキング</span>
+                <svg class="icon menu-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
             <button type="button" class="menu-item" onclick="goToHistory()">
                 <span class="menu-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
                 <span class="menu-text">お気に入り・履歴</span>
@@ -185,25 +190,34 @@
     </div>
 
     <script src="../js/common.js?v=ad86c427"></script>
-    <script src="../js/tab-bar.js?v=f5e177d7"></script>
+    <script src="../js/tab-bar.js?v=04e5f80c"></script>
     <script src="../js/stamp-rank.js?v=c4ce732e"></script>
     <script src="../js/badges.js?v=5a082dfc"></script>
-    <script src="../js/mypage.js?v=dce60d99"></script>
+    <script src="../js/mypage.js?v=dc377041"></script>
     <!-- 獲得したスタンプをDBから読み込んで表示する -->
     <script type="module">
-        import { loadStampBook } from "../js/stamp-db.js?v=4e60fcbf";
+        import { loadStampBook } from "../js/stamp-db.js?v=36bf5607";
 
+        let myStamps = null;
         loadStampBook().then(function (book) {
             renderRecord(book.stamps || [], book.stamps === null ? "guest" : "ready", book.summary);
+            // ランキングの自分の数を最新にする（数が変わった時だけ書く）
+            if (book.stamps) {
+                myStamps = book.stamps;
+                syncMyRanking(book.stamps).catch(function (error) {
+                    console.warn("ランキングを更新できませんでした:", error);
+                });
+            }
         }, function (error) {
             console.error("スタンプの読み込みに失敗しました:", error);
             renderRecord([], "error");
         });
 
         // ニックネームはDBの内容を正とする（別の端末で変えた時も反映される）
-        import { loadUserName, saveUserName } from "../js/profile-db.js?v=1c1eaf00";
+        import { loadUserName, saveUserName } from "../js/profile-db.js?v=f782b540";
         import { auth, getCurrentUser } from "../js/firebase-db.js?v=61accae5";
         import { clearLoginState } from "../js/login-state.js?v=40299cf5";
+        import { syncMyRanking } from "../js/ranking-db.js?v=d1e2f9fe";
         import { signOut } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
 
         window.firebaseSignOut = async function () {
@@ -221,14 +235,14 @@
         if (userId) {
             // 管理者なら管理ページへの入口を出す（読めなければ管理者ではない）
             // 広告ブロックなどで Firestore の通信が止められても読めるよう、予備の読み方がある読み込みを使う
-            import("../js/public-data.js?v=5183f404").then(async function (data) {
+            import("../js/public-data.js?v=a56acb17").then(async function (data) {
                 document.getElementById("admin-menu").hidden = !(await data.getOneDoc("admin", userId));
             }).catch(function () {
                 // 管理者ではない
             });
 
             // 未読のお知らせの数
-            import("../js/public-data.js?v=5183f404").then(async function (data) {
+            import("../js/public-data.js?v=a56acb17").then(async function (data) {
                 const snap = await data.queryMine("message");
                 let unread = 0;
                 snap.forEach(function (d) { if (!d.data().is_read) unread++; });
@@ -240,8 +254,14 @@
                 console.warn("お知らせの数を読み込めませんでした:", error);
             });
 
-            window.saveNicknameToDb = function (name) {
-                return saveUserName(userId, name);
+            window.saveNicknameToDb = async function (name, icon) {
+                await saveUserName(userId, name);
+                // ランキングの名前・アイコンも変える（スタンプを読み終わっていれば）
+                if (myStamps) {
+                    syncMyRanking(myStamps, { name: name, icon: icon }).catch(function (error) {
+                        console.warn("ランキングを更新できませんでした:", error);
+                    });
+                }
             };
             loadUserName(userId).then(function (name) {
                 if (name) applyNickname(name);

@@ -1322,7 +1322,7 @@ async function announceNewBadges(spotId) {
     let book;
     try {
         const stampDbModule = await import(
-            new URL("../js/stamp-db.js?v=4e60fcbf", document.baseURI).href
+            new URL("../js/stamp-db.js?v=36bf5607", document.baseURI).href
         );
         book = await stampDbModule.loadStampBook();
     } catch (error) {

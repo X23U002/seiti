@@ -40,6 +40,7 @@ function restValue(value) {
     if (value.__ref) return { referenceValue: DOCUMENTS + value.__ref };
     if (value.__ts !== undefined) return { timestampValue: new Date(value.__ts).toISOString() };
     if ("latitude" in value) return { geoPointValue: value };
+    if (typeof value === "object") return { mapValue: { fields: Object.fromEntries(Object.entries(value).map(([key, item]) => [key, restValue(item)])) } };
     return { stringValue: String(value) };
 }
 

@@ -13,7 +13,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
 
 import { db } from "./firebase-db.js?v=61accae5";
-import { getLoginUserId } from "./stamp-db.js?v=4e60fcbf";
+import { getLoginUserId } from "./stamp-db.js?v=36bf5607";
 
 export { getLoginUserId };
 

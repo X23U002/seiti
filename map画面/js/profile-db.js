@@ -8,7 +8,7 @@ import {
 
 import { db, getCurrentUser } from "./firebase-db.js?v=61accae5";
 // 広告ブロックなどで Firestore の通信が止められても読めるよう、予備の読み方がある読み込みを使う
-import { getOneDoc } from "./public-data.js?v=5183f404";
+import { getOneDoc } from "./public-data.js?v=a56acb17";
 
 // 登録されているニックネーム（見つからなければ null）
 export async function loadUserName(userId) {
