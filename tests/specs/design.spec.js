@@ -229,6 +229,60 @@ test.describe("3D 表示の重なったピン（three.js を使う）", () => {
         await expect(page.locator(".popup-card .popup-title")).toHaveText("超かぐや姫！");
     });
 
+    test("TC-032（3D・同じ作品）同じ作品の聖地だけのまとめは、立体のピンもその作品の色になる（紺色にならない）", async ({ page }) => {
+        // ガールズバンドクライ（赤。紺色と見分けやすい）の聖地から約20m の所に、同じ作品の聖地を足す
+        const base = SPOTS.find((spot) => spot.spot_name === "南河原公園");
+        const data = withSpots({});
+        data.spot.near = { ...data.spot[base.id], spot_name: base.spot_name + "のそば", coord: { latitude: base.coord.latitude + 0.00018, longitude: base.coord.longitude } };
+        await serveThree(page);
+        await seed(page, { data });
+        await openMap(page);
+        await page.click("#toggle-view-btn");
+        await expect.poll(() => page.evaluate(() => window.__map.getPitch())).toBeGreaterThan(30);
+        await page.evaluate(([lng, lat]) => window.__map.jumpTo({ center: [lng, lat], zoom: 17, bearing: 0 }), [base.coord.longitude, base.coord.latitude]);
+        const group = page.locator(`.overlap-pin[data-group-key="group:${[base.id, "near"].sort().join(",")}"]`);
+        await expect.poll(() => group.evaluate((el) => getComputedStyle(el.closest(".mapboxgl-marker") || el).visibility), { timeout: 20000 }).toBe("hidden");
+        await page.waitForTimeout(1500);
+
+        // 作品の色（同じ作品の、まとめていないピンの色）
+        const color = await page.locator(".mapboxgl-marker[data-spot-id]:not(.is-overlapped)", { has: page.locator("xpath=self::*[@data-pin-color]") })
+            .evaluateAll((els, title) => els.find((el) => (el.getAttribute("aria-label") || "").startsWith(title)).dataset.pinColor, base.title_name);
+        expect(await group.getAttribute("data-pin-color")).toBe(color);
+
+        // 画面に描かれた立体のピンの色を確かめる（ピンのあたりで、作品の色に近い点がある・紺色の点は無い）
+        const box = await page.evaluate((key) => {
+            const marker = document.querySelector(`[data-group-key="${key}"]`).closest(".mapboxgl-marker");
+            const r = marker.getBoundingClientRect();
+            return { x: Math.round(r.left - 20), y: Math.round(r.top - 40), width: Math.round(r.width + 40), height: Math.round(r.height + 40) };
+        }, `group:${[base.id, "near"].sort().join(",")}`);
+        // 数の丸（紺色の枠と文字）は写さない
+        await page.addStyleTag({ content: ".overlap-pin-count { visibility: hidden !important; }" });
+        const shot = (await page.screenshot({ clip: box })).toString("base64");
+        const [nearTitle, nearNavy] = await page.evaluate(async ([png, hex]) => {
+            const image = new Image();
+            image.src = "data:image/png;base64," + png;
+            await image.decode();
+            const canvas = document.createElement("canvas");
+            canvas.width = image.width; canvas.height = image.height;
+            const context = canvas.getContext("2d");
+            context.drawImage(image, 0, 0);
+            const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+            const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+            const hue = (c) => { const [r, g, b] = c.map((v) => v / 255); const max = Math.max(r, g, b), min = Math.min(r, g, b); if (max - min < 0.15) return null; const d = max - min; const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; };
+            const same = (a, b) => a !== null && b !== null && Math.min(Math.abs(a - b), 360 - Math.abs(a - b)) < 20;
+            const title = hue(rgb(hex)), navy = hue(rgb("#0b3c5d"));
+            let t = 0, n = 0;
+            for (let i = 0; i < pixels.length; i += 4) {
+                const h = hue([pixels[i], pixels[i + 1], pixels[i + 2]]);
+                if (same(h, title)) t++;
+                if (same(h, navy) && !same(title, navy)) n++;
+            }
+            return [t, n];
+        }, [shot, color]);
+        expect(nearTitle).toBeGreaterThan(30);
+        expect(nearNavy).toBeLessThan(10);
+    });
+
     test("TC-032（3D・遠く）立体のピンが出る範囲の外では、まとめたピンの数も消える", async ({ page }) => {
         const [oshi, kaguya] = SPOTS.filter((spot) => spot.spot_name === "東京ドーム");
         await serveThree(page);

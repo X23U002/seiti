@@ -2942,6 +2942,8 @@ function createOverlapMarker(group, lngLat) {
     const ids = group.map(function (spot) { return String(spot.id); }).sort();
     element.dataset.groupKey = "group:" + ids.join(",");
     element.dataset.pinColors = colors.join(",");
+    // 立体のピンは、1色だけ（同じ作品の聖地だけのまとめ）の時はこの色で塗る（無いと紺色になってしまう）
+    element.dataset.pinColor = colors[0];
 
     const label =
         titles.slice(0, 3).join("・") + (titles.length > 3 ? " ほか" : "") +
