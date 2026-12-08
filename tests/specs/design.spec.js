@@ -572,6 +572,19 @@ test("TC-062 プロフィール編集：名前やアイコンを変えるとマ�
     await expect(page.locator("#current-name")).toHaveText("あたらしい名前");
 });
 
+test("TC-062（古いデータ）user のデータの項目が足りない・データが無い人も、名前を変えられる（ルールに合う形で保存し直す）", async ({ page }) => {
+    for (const [label, user] of [["項目が足りない", { uid2: { user_name: "巡礼者" } }], ["データが無い", {}]]) {
+        await seed(page, { ...MEMBER, data: member({ user }) });
+        await page.goto("html/mypage.html");
+        await page.locator(".edit-profile-btn").click();
+        await page.fill("#edit-name-input", "あたらしい名前");
+        await page.click("#save-profile-btn");
+        await expect(page.locator("#profile-error"), label).toBeHidden();
+        await expect(page.locator("#current-name"), label).toHaveText("あたらしい名前");
+        expect((await readStore(page)).user.uid2, label).toEqual({ user_name: "あたらしい名前", mail_address: "p@x.jp", icon_image_url: "no_image" });
+    }
+});
+
 test("TC-065 新規登録：入力が足りないとエラー。確認画面で登録するとログインした状態になる", async ({ page }) => {
     await seed(page);
     await page.goto("html/newaccount.html");

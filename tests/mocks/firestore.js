@@ -92,6 +92,13 @@ function courseOk(data) {
         !!data.course_name && data.course_name.length <= 50 && data.description.length <= 500;
 }
 
+// user：この3つの項目「だけ」が「全部」ある。名前は1〜20文字
+function userOk(data) {
+    return hasKeys(data, ["user_name", "mail_address", "icon_image_url"]) &&
+        typeof data.user_name === "string" && data.user_name.length > 0 && data.user_name.length <= 20 &&
+        typeof data.mail_address === "string" && typeof data.icon_image_url === "string";
+}
+
 function workOk(data) {
     return hasKeys(data, ["description", "title_name", "updated_at"]) &&
         data.updated_at === SERVER_TIME && typeof data.title_name === "string" &&
@@ -110,7 +117,7 @@ const CREATE_RULES = {
         Array.isArray(d.save_spot) && d.time_stamp === SERVER_TIME,
     favorite: (d, id) => isMine(d) && hasKeys(d, ["user_id", "spot_id", "time_stamp"]) &&
         id === me() + "_" + d.spot_id.__ref.split("/").pop() && d.time_stamp === SERVER_TIME,
-    user: (_d, id) => id === me(),
+    user: (d, id) => id === me() && userOk(d),
     message: (d) => isAdmin() && hasKeys(d, ["user_id", "title", "body", "is_read", "created_at"]) &&
         d.is_read === false && d.created_at === SERVER_TIME,
     spot: (d) => isAdmin() && spotOk(d),
@@ -131,12 +138,14 @@ function applyCreate(store, collectionName, id, data) {
     (store[collectionName] = store[collectionName] || {})[id] = mapValues(data, encode);
 }
 
-function applyUpdate(store, collectionName, id, data) {
+// replace：setDoc のように、項目をまるごと置きかえる（updateDoc は書いた項目だけ変える）
+function applyUpdate(store, collectionName, id, data, replace = false) {
     const current = (store[collectionName] || {})[id];
     if (!current) throw Object.assign(new Error("No document to update: " + collectionName + "/" + id), { code: "not-found" });
     if (!canChange(collectionName, id, current)) throw denied("update " + collectionName);
-    const merged = Object.assign({}, current, mapValues(data, encode));
+    const merged = Object.assign({}, replace ? {} : current, mapValues(data, encode));
     Object.keys(data).forEach((key) => { if (data[key] === DELETE_FIELD) delete merged[key]; });
+    if (collectionName === "user" && !userOk(merged)) throw denied("user " + Object.keys(merged).sort().join(","));
     if (collectionName === "spot" && !spotOk(merged)) throw denied("spot " + Object.keys(merged).sort().join(","));
     if (collectionName === "course" && !courseOk(data)) throw denied("course " + Object.keys(data).sort().join(","));
     if (collectionName === "work" && !workOk(data)) throw denied("work " + Object.keys(data).sort().join(","));
@@ -189,7 +198,7 @@ export async function setDoc(ref, data) {
     await wait();
     const [collectionName, id] = split(ref);
     const store = load();
-    if ((store[collectionName] || {})[id]) applyUpdate(store, collectionName, id, data);
+    if ((store[collectionName] || {})[id]) applyUpdate(store, collectionName, id, data, true);
     else applyCreate(store, collectionName, id, data);
     save(store);
 }
