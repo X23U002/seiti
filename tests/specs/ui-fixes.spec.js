@@ -1,0 +1,82 @@
+// 使いにくいところの見直し（スマホの幅）：地図の上のボタン・写真が無い聖地の詳細・スタンプのボタン・
+// 作品ページの聖地のカード・お気に入り/履歴のタブ・ランキングへの入口
+import { test, expect, seed, withSpots, PROFILE, spotNamed } from "../helpers.js";
+
+const bridge = spotNamed("宇治橋");
+const MEMBER = { user: "uid2", users: { "p@x.jp": { uid: "uid2", password: "password1" } } };
+const member = (other = {}) => withSpots({ user: { uid2: PROFILE("巡礼者", "p@x.jp") }, ...other });
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+test("地図：「作品で絞り込み」と「一覧」は横1列に並ぶ（2段にならない）", async ({ page }) => {
+    await seed(page);
+    await page.goto("html/map.html");
+    const filter = await page.locator("#filter-btn").boundingBox();
+    const list = await page.locator("#spot-list-btn").boundingBox();
+    expect(Math.abs(filter.y - list.y)).toBeLessThan(2);
+    expect(list.x).toBeGreaterThan(filter.x + filter.width);
+    expect(list.x + list.width).toBeLessThanOrEqual(390);
+});
+
+test("聖地の詳細：写真が無い時の帯は細く、名前がすぐ下に見える", async ({ page }) => {
+    await seed(page);
+    await page.goto("html/map.html?spot=" + bridge.id);
+    const band = page.locator(".popup-card .popup-image.no-image");
+    await expect(band).toBeVisible();
+    const box = await band.boundingBox();
+    expect(box.height).toBeLessThanOrEqual(50);
+    await expect(page.locator(".popup-card .popup-spot")).toBeInViewport();
+});
+
+test("作品ページ：聖地のカードを押すと地図で開く（大きな「地図で見る」ボタンは無い）。説明を押すと全部出るだけ", async ({ page }) => {
+    await seed(page);
+    await page.goto("html/work.html?title=" + encodeURIComponent(bridge.title_name));
+    const card = page.locator(".work-spot", { has: page.locator("h3", { hasText: bridge.spot_name }) });
+    await expect(card).toBeVisible();
+    await expect(page.locator(".work-spot-map")).toHaveCount(0);
+    await expect(card.locator(".work-spot-go")).toHaveText("地図 ›");
+
+    // 説明を押しても地図へは行かず、全部出る
+    await card.locator(".work-spot-info").click();
+    await expect(card.locator(".work-spot-info")).toHaveClass(/is-open/);
+    await expect(page).toHaveURL(/work\.html/);
+
+    // カードの空いている所（右下）を押すと、地図でその聖地を開く
+    const box = await card.boundingBox();
+    await page.mouse.click(box.x + box.width - 12, box.y + 12);
+    await expect(page).toHaveURL(new RegExp("map\\.html\\?spot=" + bridge.id + "$"));
+});
+
+test("お気に入り・履歴：タブは分かりやすい名前で、スマホでは2つずつ2段に並ぶ", async ({ page }) => {
+    await seed(page, { ...MEMBER, data: member() });
+    await page.goto("html/history.html");
+    const tabs = page.locator(".saved-tab");
+    await expect(tabs).toHaveText([/お気に入り/, /保存したルート/, /案内の履歴/, /行った聖地/]);
+    const boxes = await tabs.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y, h: r.height })));
+    expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThan(2);
+    expect(boxes[2].y).toBeGreaterThan(boxes[0].y + boxes[0].h - 1);
+    // 文字が2行に折り返さない
+    for (const box of boxes) expect(box.h).toBeLessThan(60);
+});
+
+test("ランキングへの入口：マイページの上に自分の順位が出て、押すとランキングが開く。スタンプ帳からも開ける", async ({ page }) => {
+    const stamp = { user_id: { __ref: "user/uid2" }, spot_id: { __ref: "spot/" + bridge.id }, time_stamp: { __ts: Date.UTC(2026, 10, 1) }, position: bridge.coord };
+    const other = { user_name: "たくさん回る人", icon: "🦊", spot_count: 5, title_counts: { [bridge.title_name]: 5 }, updated_at: { __ts: 1 } };
+    await seed(page, { ...MEMBER, data: member({ stamp: { a: stamp }, ranking: { u1: other } }) });
+    await page.goto("html/mypage.html");
+    const banner = page.locator("#rank-banner");
+    await expect(banner).toBeInViewport();
+    await expect(page.locator("#rank-banner-value")).toHaveText("2位 / 2人");
+    await banner.click();
+    await expect(page).toHaveURL(/ranking\.html/);
+
+    await page.goto("html/stamp.html");
+    await page.locator(".ranking-link").click();
+    await expect(page).toHaveURL(/ranking\.html/);
+});
+
+test("ランキングへの入口：ログインしていない時は、順位の代わりに「みんなの順位を見る」", async ({ page }) => {
+    await seed(page);
+    await page.goto("html/mypage.html");
+    await expect(page.locator("#rank-banner-value")).toHaveText("みんなの順位を見る");
+});

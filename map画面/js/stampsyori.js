@@ -652,7 +652,7 @@ function getStampState(
             label:
                 stampLocating
                     ? "📍 現在地を取得中…"
-                    : "📍 現在地を確かめる",
+                    : "📍 距離を見る",
 
             message:
                 `聖地の半径${radius}m以内に入るとスタンプを取得できます`
