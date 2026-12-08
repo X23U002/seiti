@@ -107,7 +107,7 @@
     <script type="module">
         import { loadStampBook } from "../js/stamp-db.js?v=36bf5607";
         import { getCurrentUser } from "../js/firebase-db.js?v=61accae5";
-        import { syncMyRanking } from "../js/ranking-db.js?v=d1e2f9fe";
+        import { syncMyRanking } from "../js/ranking-db.js?v=5aa706e4";
 
         Promise.all([loadStampBook(), getCurrentUser().catch(function () { return null; })]).then(function ([book, user]) {
             // ログインしている人（新しく取ったスタンプを、人ごとに覚えるのに使う）

@@ -5,7 +5,7 @@
 // ==========================================
 import { getCurrentUser } from "./firebase-db.js?v=61accae5";
 import { loadStampBook } from "./stamp-db.js?v=36bf5607";
-import { loadRanking, rankEntries, syncMyRanking } from "./ranking-db.js?v=d1e2f9fe";
+import { loadRanking, rankEntries, syncMyRanking } from "./ranking-db.js?v=5aa706e4";
 import { getTitleColor } from "./title-colors.js?v=62cd810d";
 
 const RANKING_SHOW = 100;
