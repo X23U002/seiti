@@ -71,8 +71,11 @@ export function getSpotImageSrc(imageUrl) {
 // ---------- 1つの聖地に複数の写真 ----------
 // 2枚目からは、1枚目と同じ名前に (2)・(3)… を付けて同じフォルダに置く
 //   例：tomozaki/tomozaki_s2816.jpg → tomozaki_s2816(2).jpg・tomozaki_s2816(3).jpg …
-// 置いてある分だけ、順に読めるか確かめて見つける（途中の番号が無ければそこまで）
+// 何枚あるかは、写真の一覧 images/spots/photos.json（{ "tomozaki/tomozaki_s2816.jpg": 5 }）で知る。
+// 無いファイルを読みに行って確かめると、ブラウザに 404 のエラーが出るため。
+// 一覧は tools/update_photo_list.py が作る（main に写真を追加すると GitHub Actions が自動で作り直す）
 export const MAX_SPOT_PHOTOS = 10;
+export const PHOTO_LIST_URL = "../" + SPOT_IMAGE_DIR + "photos.json";
 
 // 1枚目の画像の URL（getSpotImageSrc の値）から、n 枚目の URL を作る（作れなければ空文字）
 export function numberedPhotoSrc(src, number) {
@@ -81,30 +84,41 @@ export function numberedPhotoSrc(src, number) {
     return match[1] + "(" + number + ")" + match[2];
 }
 
-const photoLists = new Map();
+let photoList = null;
 
-function canLoad(src) {
-    return new Promise(function (resolve) {
-        const image = new Image();
-        image.onload = function () { resolve(true); };
-        image.onerror = function () { resolve(false); };
-        image.src = src;
-    });
+// 写真の一覧を1回だけ読む（読めなければ空。その時は1枚目だけを出す）
+function loadPhotoList() {
+    if (!photoList) {
+        photoList = fetch(PHOTO_LIST_URL)
+            .then(function (response) { return response.ok ? response.json() : {}; })
+            .then(function (list) { return list && typeof list === "object" ? list : {}; })
+            .catch(function () { return {}; });
+    }
+    return photoList;
+}
+
+// getSpotImageSrc の値（../images/spots/tomozaki/a.jpg）→ 一覧での名前（tomozaki/a.jpg）
+function photoKey(src) {
+    let path = String(src || "").replace(/^(\.\.\/)+/, "");
+    try {
+        path = decodeURI(path);
+    } catch (error) {
+        // そのまま使う
+    }
+    return path.startsWith(SPOT_IMAGE_DIR) ? path.slice(SPOT_IMAGE_DIR.length) : "";
 }
 
 // 1枚目を含めた、その聖地の写真の URL の一覧（1枚目しか無ければ [src]）
-export function findSpotPhotos(src) {
-    if (!src) return Promise.resolve([]);
-    if (!photoLists.has(src)) {
-        photoLists.set(src, (async function () {
-            const list = [src];
-            for (let number = 2; number <= MAX_SPOT_PHOTOS; number++) {
-                const next = numberedPhotoSrc(src, number);
-                if (!next || !(await canLoad(next))) break;
-                list.push(next);
-            }
-            return list;
-        })());
+export async function findSpotPhotos(src) {
+    if (!src) return [];
+    const key = photoKey(src);
+    if (!key || /^https?:\/\//i.test(src)) return [src];
+
+    const count = Math.min(MAX_SPOT_PHOTOS, Number((await loadPhotoList())[key]) || 1);
+    const list = [src];
+    for (let number = 2; number <= count; number++) {
+        const next = numberedPhotoSrc(src, number);
+        if (next) list.push(next);
     }
-    return photoLists.get(src);
+    return list;
 }
