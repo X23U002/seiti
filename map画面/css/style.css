@@ -3094,6 +3094,14 @@ body {
     pointer-events: auto !important;
 }
 
+/* 現在地の青い点と、まわりの薄い青い円（位置の誤差）も .mapboxgl-marker なので、上の指定で押せるようになってしまう。
+   その下にある聖地のピンを押せるよう、現在地の点と円は押せないようにする（押しても何も起きない） */
+#map .mapboxgl-marker.mapboxgl-user-location,
+#map .mapboxgl-marker.mapboxgl-user-location *,
+#map .mapboxgl-marker.mapboxgl-user-location-accuracy-circle {
+    pointer-events: none !important;
+}
+
 .mapboxgl-popup:has(.popup-card) .mapboxgl-popup-content {
     pointer-events: auto !important;
 }

@@ -695,6 +695,37 @@ test("作品ごとの色はかぶらない（今ある作品も、あとから�
     });
 });
 
+test.describe("現在地の点・まわりの円", () => {
+    const bridge = spotNamed("宇治橋");
+    // 宇治橋のすぐそばにいて、位置の誤差が大きい（青い円がピンの上に広がる）
+    test.use({ geolocation: { latitude: bridge.coord.latitude + 0.0002, longitude: bridge.coord.longitude, accuracy: 300 }, permissions: ["geolocation"] });
+
+    test("現在地の点や誤差の円がかぶっていても、2D のまま聖地のピンを押すと詳細が開く", async ({ page }) => {
+        await seed(page, { data: withSpots({}) });
+        await page.goto("html/map.html");
+        await page.waitForFunction(() => window.__map && window.__map.loaded());
+        const circle = page.locator(".mapboxgl-user-location-accuracy-circle");
+        await expect(circle).toBeVisible({ timeout: 15000 });
+        await expect.poll(() => page.evaluate(() => !window.__map.isMoving()), { timeout: 15000 }).toBe(true);
+        const pin = page.locator(`.mapboxgl-marker[data-spot-id="${bridge.id}"]`);
+        // 円がピンの上にある（このままだと円を押してしまう）
+        const covered = await pin.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            const circle = document.querySelector(".mapboxgl-user-location-accuracy-circle").getBoundingClientRect();
+            const x = r.left + r.width / 2, y = r.top + r.height / 3;
+            return x > circle.left && x < circle.right && y > circle.top && y < circle.bottom;
+        });
+        expect(covered).toBe(true);
+        // 押した所で一番上にあるのは、円や現在地の点ではなくピン
+        expect(await pin.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 3));
+        })).toBe(true);
+        await pin.click();
+        await expect(page.locator(".popup-card .popup-spot")).toContainText(bridge.spot_name);
+    });
+});
+
 test.describe("現在地ボタン", () => {
     const bridge = spotNamed("宇治橋");
     // 本物のスマホと同じく、位置には誤差（m）が付く
