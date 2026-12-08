@@ -26,7 +26,7 @@
         {
             href: "mypage.html",
             label: "マイページ",
-            pages: ["mypage.html", "history.html", "inbox.html"],
+            pages: ["mypage.html", "history.html", "inbox.html", "ranking.html"],
             icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'
         }
     ];

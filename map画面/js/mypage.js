@@ -411,7 +411,7 @@ async function saveProfile() {
         button.disabled = true;
         button.textContent = "保存中…";
         try {
-            await window.saveNicknameToDb(newName);
+            await window.saveNicknameToDb(newName, tempSelectedIcon);
         } catch (error) {
             console.error("ニックネームの保存に失敗しました:", error);
             errorBox.textContent = "保存できませんでした。通信状況を確認して、もう一度お試しください。";

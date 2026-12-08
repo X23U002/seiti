@@ -1,0 +1,174 @@
+@charset "UTF-8";
+
+/* 共通スタイルは common.css。ここは「ランキング」画面専用 */
+
+/* 自分の順位 */
+.my-rank {
+    margin-bottom: 14px;
+    text-align: center;
+}
+
+.my-rank p {
+    margin: 0;
+}
+
+.my-rank-label {
+    color: var(--color-text-sub);
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.my-rank-value {
+    margin: 2px 0 !important;
+    color: var(--color-primary);
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.my-rank-value strong {
+    font-size: 40px;
+    line-height: 1.1;
+}
+
+.my-rank-value span {
+    color: var(--color-text-sub);
+    font-size: 14px;
+}
+
+.my-rank-sub {
+    color: var(--color-text);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.my-rank .btn {
+    display: inline-flex;
+    margin-top: 12px;
+}
+
+/* 全体・作品ごとの切りかえ */
+.ranking-filter {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.ranking-filter label {
+    flex: none;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.ranking-filter select {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-family: inherit;
+    font-size: 15px;
+}
+
+/* 一覧 */
+.ranking-list {
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+}
+
+.ranking-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.ranking-item:last-child {
+    border-bottom: 0;
+}
+
+.ranking-item.is-me {
+    background: var(--color-primary-light);
+    box-shadow: inset 4px 0 0 var(--color-primary);
+}
+
+.ranking-rank {
+    flex: none;
+    width: 34px;
+    color: var(--color-text-sub);
+    font-size: 16px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.ranking-item.is-top .ranking-rank {
+    font-size: 24px;
+}
+
+.ranking-icon {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--color-bg);
+    font-size: 22px;
+}
+
+.ranking-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: bold;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ranking-me {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: var(--color-primary);
+    color: #fff;
+    font-size: 11px;
+    vertical-align: 2px;
+}
+
+.ranking-score {
+    flex: none;
+    color: var(--color-text-sub);
+    font-size: 13px;
+}
+
+.ranking-score strong {
+    margin-right: 1px;
+    color: var(--color-primary);
+    font-size: 18px;
+}
+
+.ranking-gap {
+    padding: 2px 0;
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text-sub);
+    text-align: center;
+}
+
+.ranking-note {
+    margin: 0 0 24px;
+    color: var(--color-text-sub);
+    font-size: 12px;
+    line-height: 1.7;
+}

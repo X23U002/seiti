@@ -99,6 +99,17 @@ function userOk(data) {
         typeof data.mail_address === "string" && typeof data.icon_image_url === "string";
 }
 
+// ranking：本人だけが書く。この5つの項目だけ。数は 0〜1000、作品ごとの数は 200作品まで
+function rankingOk(data, id) {
+    return id === me() && hasKeys(data, ["user_name", "icon", "spot_count", "title_counts", "updated_at"]) &&
+        typeof data.user_name === "string" && data.user_name.length > 0 && data.user_name.length <= 20 &&
+        typeof data.icon === "string" && data.icon.length <= 8 &&
+        Number.isInteger(data.spot_count) && data.spot_count >= 0 && data.spot_count <= 1000 &&
+        !!data.title_counts && typeof data.title_counts === "object" && !Array.isArray(data.title_counts) &&
+        Object.keys(data.title_counts).length <= 200 &&
+        data.updated_at === SERVER_TIME;
+}
+
 function workOk(data) {
     return hasKeys(data, ["description", "title_name", "updated_at"]) &&
         data.updated_at === SERVER_TIME && typeof data.title_name === "string" &&
@@ -122,13 +133,14 @@ const CREATE_RULES = {
         d.is_read === false && d.created_at === SERVER_TIME,
     spot: (d) => isAdmin() && spotOk(d),
     course: (d) => isAdmin() && courseOk(d),
-    work: (d) => isAdmin() && workOk(d)
+    work: (d) => isAdmin() && workOk(d),
+    ranking: (d, id) => rankingOk(d, id)
 };
 
 // 書きかえ・削除（管理者か、自分のものだけ）
 function canChange(collectionName, id, current) {
     if (isAdmin()) return true;
-    if (collectionName === "user") return id === me();
+    if (collectionName === "user" || collectionName === "ranking") return id === me();
     return !!current && isMine(current);
 }
 
@@ -145,6 +157,7 @@ function applyUpdate(store, collectionName, id, data, replace = false) {
     if (!canChange(collectionName, id, current)) throw denied("update " + collectionName);
     const merged = Object.assign({}, replace ? {} : current, mapValues(data, encode));
     Object.keys(data).forEach((key) => { if (data[key] === DELETE_FIELD) delete merged[key]; });
+    if (collectionName === "ranking" && !rankingOk(data, id)) throw denied("ranking " + Object.keys(data).sort().join(","));
     if (collectionName === "user" && !userOk(merged)) throw denied("user " + Object.keys(merged).sort().join(","));
     if (collectionName === "spot" && !spotOk(merged)) throw denied("spot " + Object.keys(merged).sort().join(","));
     if (collectionName === "course" && !courseOk(data)) throw denied("course " + Object.keys(data).sort().join(","));

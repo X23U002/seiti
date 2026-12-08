@@ -4,8 +4,8 @@
 // 巡礼履歴は獲得したスタンプ（stamp）から作る
 // ==========================================
 import { getCurrentUser } from "./firebase-db.js?v=61accae5";
-import { loadStampBook } from "./stamp-db.js?v=4e60fcbf";
-import { deleteSavedRoute, loadFavorites, loadSavedRoutes, setFavorite } from "./saved-db.js?v=52020f50";
+import { loadStampBook } from "./stamp-db.js?v=36bf5607";
+import { deleteSavedRoute, loadFavorites, loadSavedRoutes, setFavorite } from "./saved-db.js?v=a41db8ea";
 import { getSpotEpisodeLabel } from "./episode.js?v=9a2ff22f";
 import { getTitleColor } from "./title-colors.js?v=62cd810d";
 

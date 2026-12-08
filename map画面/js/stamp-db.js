@@ -6,7 +6,7 @@
 // ==========================================
 import { getCurrentUser } from "./firebase-db.js?v=61accae5";
 // 広告ブロックなどで Firestore の通信が止められても読めるよう、予備の読み方がある読み込みを使う
-import { fetchCollection, queryMine } from "./public-data.js?v=5183f404";
+import { fetchCollection, queryMine } from "./public-data.js?v=a56acb17";
 import { getTitleColor, getTitleName, registerTitles } from "./title-colors.js?v=62cd810d";
 
 // ログイン中のユーザーのID（Firebase Authentication の uid。未ログインなら null）
