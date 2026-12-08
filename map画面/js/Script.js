@@ -27,7 +27,7 @@ import {
 } from "./map-text.js?v=2c4e86eb";
 
 // 聖地の画像（GitHub の map画面/images/spots/ に置いたもの）
-import { findSpotPhotos, getSpotImageSrc } from "./spot-image.js?v=3f8dae07";
+import { findSpotPhotos, getSpotImageSrc } from "./spot-image.js?v=088f277f";
 
 // 聖地を訪れる人への情報（入れる時間・定休日など）とマナー
 import { getVisitInfo } from "./spot-info.js?v=926febaf";

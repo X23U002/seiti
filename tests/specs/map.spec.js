@@ -119,11 +119,11 @@ test("軽くする：聖地の画像は詳細を開くまで読まない。3D表
     expect(requests.filter((url) => url.includes("/images/spots/"))).toEqual([]);
     expect(requests.filter((url) => /three|walker\.js|pin-3d-layer|walking/.test(url))).toEqual([]);
 
-    // 詳細を開くと、その聖地の画像だけ読む
+    // 詳細を開くと、その聖地の画像だけ読む（ほかには、何枚あるかを知る写真の一覧 photos.json だけ）
     await page.goto("html/map.html?spot=" + bridge.id);
     await expect(page.locator(".popup-card .popup-image img")).toHaveAttribute("src", /eupho_s0701/);
     await page.waitForTimeout(300);
-    const images = requests.filter((url) => url.includes("/images/spots/"));
+    const images = requests.filter((url) => url.includes("/images/spots/") && !url.endsWith("/images/spots/photos.json"));
     expect(images.length).toBeGreaterThan(0);
     expect(images.every((url) => url.includes("eupho_s0701"))).toBe(true);
 
@@ -923,6 +923,11 @@ test("聖地の写真が2枚以上（(2)・(3)… を付けた名前）あれば
     data.spot[station.id].image_url = "images/spots/tomozaki/tomozaki_s2817.jpg";
     await page.setViewportSize({ width: 1100, height: 800 });
     await seed(page, { data });
+    // 何枚あるかは写真の一覧（photos.json）で知る。無い写真を読みに行かない（404 のエラーを出さない）
+    const missing = [];
+    page.on("response", (response) => {
+        if (response.status() === 404 && response.url().includes("/images/spots/")) missing.push(response.url());
+    });
     await page.goto("html/map.html?spot=" + bridge.id);
 
     const gallery = page.locator(".popup-card .popup-gallery");
@@ -953,4 +958,6 @@ test("聖地の写真が2枚以上（(2)・(3)… を付けた名前）あれば
     await expect(page.locator(".popup-card .popup-image img")).toHaveCount(1);
     await expect.poll(() => page.locator(".popup-card .popup-image").getAttribute("data-gallery")).toBe("single");
     await expect(page.locator(".popup-card .popup-gallery")).toHaveCount(0);
+    await page.waitForTimeout(500);
+    expect(missing).toEqual([]);
 });
