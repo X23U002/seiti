@@ -117,7 +117,7 @@ test("現在地がまだ分からない時は、スタンプのボタンを押�
     await seed(page, { user: "uid2", data: member() });
     await page.goto("html/map.html?spot=" + bridge.id);
     const button = page.locator(".popup-card .stamp-button");
-    await expect(button).toHaveText("📍 現在地を確かめる");
+    await expect(button).toHaveText("📍 距離を見る");
     await expect(button).toBeEnabled();
     // 聖地から遠くても出るので、白地で目立たせない（「ルートに追加」より目立たないように）
     await expect(button).toHaveAttribute("data-stamp-stage", "quiet");

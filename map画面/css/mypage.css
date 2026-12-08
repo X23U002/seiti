@@ -573,3 +573,49 @@ button.stat:hover {
 .menu-badge[hidden] {
     display: none;
 }
+
+/* ランキング（自分の順位。押すとランキング画面へ） */
+.rank-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    background: linear-gradient(135deg, #fff7e6, #ffffff);
+    box-shadow: var(--shadow-sm);
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.rank-banner:hover {
+    background: #fff3d9;
+}
+
+.rank-banner-icon {
+    font-size: 28px;
+}
+
+.rank-banner-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.rank-banner-label {
+    color: var(--color-text-sub);
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.rank-banner-text strong {
+    color: var(--color-primary);
+    font-size: 17px;
+}
+
+.rank-banner-arrow {
+    width: 20px;
+    height: 20px;
+    color: var(--color-text-sub);
+}

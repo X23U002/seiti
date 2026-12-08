@@ -2394,6 +2394,17 @@ body {
     content: "⛩️ 画像はまだありません";
 }
 
+/* スマホ：写真が無い時の帯は細くして、名前や説明を上に出す
+   （上の取っ手・右上の閉じるボタンが入る高さだけ残し、文字は取っ手の下に小さく出す） */
+@media (max-width: 600px) {
+    .popup-image.no-image {
+        height: 46px;
+        padding-top: 12px;
+        box-sizing: border-box;
+        font-size: 12px;
+    }
+}
+
 
 /* =========================================================
    現在地の3Dキャラクター
@@ -2965,6 +2976,13 @@ body {
    スマホ
 ========================================================= */
 @media (max-width: 600px) {
+
+    /* 「作品で絞り込み」と「一覧」を横1列に並べる（2段になって地図をふさがないよう、
+       左はメニューボタンの下から使う。右は方角を戻すボタンの分だけあける） */
+    #filter-bar {
+        left: 16px;
+        right: 56px;
+    }
 
     /* 指で拡大・縮小できるので ＋／− は隠す（方角を戻すボタンは残す） */
     .mapboxgl-ctrl-zoom-in,
@@ -4459,8 +4477,10 @@ a.popup-title:focus-visible {
         z-index: 4;
     }
 
-    /* 全画面に広げた時 */
+    /* 全画面に広げた時（中身が短い聖地でも、画面いっぱいに広げる） */
     .mapboxgl-popup.is-sheet-expanded:has(.popup-card) .mapboxgl-popup-content {
+        min-height: calc(100vh - 12px);
+        min-height: calc(100dvh - 12px - env(safe-area-inset-top));
         max-height: calc(100vh - 12px);
         max-height: calc(100dvh - 12px - env(safe-area-inset-top));
     }

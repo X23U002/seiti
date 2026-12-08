@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="../css/common.css?v=f9624d5f">
     <link rel="stylesheet" href="../css/tab-bar.css?v=82026e7c">
     <link rel="stylesheet" href="../css/stamp-rank.css?v=966a0ec6">
-    <link rel="stylesheet" href="../css/mypage.css?v=0c013352">
+    <link rel="stylesheet" href="../css/mypage.css?v=d9588249">
     <!-- アプリとして使う（ホーム画面に追加・オフライン。pwa.js） -->
     <link rel="manifest" href="../manifest.webmanifest">
     <meta name="theme-color" content="#0b3c5d">
@@ -56,6 +56,16 @@
                 <span class="stat-label">聖地の達成率</span>
             </div>
         </section>
+
+        <!-- ランキング（自分の順位。押すとランキング画面へ） -->
+        <a href="ranking.html" class="rank-banner" id="rank-banner">
+            <span class="rank-banner-icon" aria-hidden="true">🏆</span>
+            <span class="rank-banner-text">
+                <span class="rank-banner-label">ランキング</span>
+                <strong id="rank-banner-value">みんなの順位を見る</strong>
+            </span>
+            <svg class="icon rank-banner-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </a>
 
         <!-- 実績・バッジ（スタンプの記録から決める。badges.js） -->
         <section class="panel">
@@ -199,14 +209,30 @@
         import { loadStampBook } from "../js/stamp-db.js?v=36bf5607";
 
         let myStamps = null;
+
+        // マイページの上の「ランキング」に、自分の順位を出す（載っていなければ、その旨）
+        async function showMyRank() {
+            try {
+                const me = await getCurrentUser();
+                if (!me) return;
+                const ranked = rankEntries(await loadRanking());
+                const mine = ranked.find(function (row) { return row.id === me.uid; });
+                document.getElementById("rank-banner-value").textContent = mine
+                    ? mine.rank + "位 / " + ranked.length + "人"
+                    : "スタンプを取ると載ります";
+            } catch (error) {
+                console.warn("ランキングを読み込めませんでした:", error);
+            }
+        }
         loadStampBook().then(function (book) {
             renderRecord(book.stamps || [], book.stamps === null ? "guest" : "ready", book.summary);
             // ランキングの自分の数を最新にする（数が変わった時だけ書く）
             if (book.stamps) {
                 myStamps = book.stamps;
+                // 自分の数を書いてから、ランキングでの順位を出す
                 syncMyRanking(book.stamps).catch(function (error) {
                     console.warn("ランキングを更新できませんでした:", error);
-                });
+                }).then(showMyRank);
             }
         }, function (error) {
             console.error("スタンプの読み込みに失敗しました:", error);
@@ -217,7 +243,7 @@
         import { loadUserName, saveUserName } from "../js/profile-db.js?v=f782b540";
         import { auth, getCurrentUser } from "../js/firebase-db.js?v=61accae5";
         import { clearLoginState } from "../js/login-state.js?v=40299cf5";
-        import { syncMyRanking } from "../js/ranking-db.js?v=5aa706e4";
+        import { loadRanking, rankEntries, syncMyRanking } from "../js/ranking-db.js?v=5aa706e4";
         import { signOut } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
 
         window.firebaseSignOut = async function () {

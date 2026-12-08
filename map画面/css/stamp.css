@@ -64,6 +64,21 @@
     display: none;
 }
 
+/* ランキングへ */
+.ranking-link {
+    display: block;
+    margin-top: 12px;
+    color: var(--color-primary);
+    font-size: 14px;
+    font-weight: bold;
+    text-align: center;
+    text-decoration: none;
+}
+
+.ranking-link:hover {
+    text-decoration: underline;
+}
+
 /* ---------- 作品の札と「獲得済みだけ表示」 ---------- */
 .toolbar {
     margin-bottom: 16px;

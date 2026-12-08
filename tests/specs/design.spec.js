@@ -451,7 +451,7 @@ test.describe("聖地の近く", () => {
         await seed(page, { ...MEMBER, data: member() });
         await page.goto("html/map.html?spot=" + bridge.id);
         const button = page.locator(".stamp-button");
-        await button.click(); // 📍 現在地を確かめる（ブラウザの位置情報の上書きで、宇治橋の上にいる）
+        await button.click(); // 📍 距離を見る（ブラウザの位置情報の上書きで、宇治橋の上にいる）
         await expect(button).toHaveText("🎫 スタンプを取得");
         await button.click();
         await expect(page.locator(".stamp-celebration")).toBeVisible();
@@ -465,7 +465,7 @@ test.describe("聖地の近く", () => {
         await seed(page, { ...MEMBER, data: member({ stamp: { a: mine(0), b: mine(1) } }) });
         await page.goto("html/map.html?spot=" + bridge.id);
         const button = page.locator(".stamp-button");
-        await button.click(); // 📍 現在地を確かめる
+        await button.click(); // 📍 距離を見る
         await expect(button).toHaveText("🎫 スタンプを取得");
         await button.click();
         await expect(page.locator(".stamp-celebration")).toBeVisible();

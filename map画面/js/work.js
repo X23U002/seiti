@@ -261,11 +261,20 @@ function renderSpots(spots, stampCounts) {
         const head = el("div", "work-spot-head");
         const episode = getSpotEpisodeLabel(spot);
         if (episode) head.appendChild(el("span", "work-ep", episode));
-        head.appendChild(el("h3", "", spot.spot_name || "無題のスポット"));
+        // カード全体を押すと地図でその聖地を開く（名前のリンクをカードいっぱいに広げる。work.css）
+        const name = el("h3", "");
+        const link = el("a", "work-spot-link", spot.spot_name || "無題のスポット");
+        link.href = "map.html?spot=" + encodeURIComponent(spot.id);
+        link.setAttribute("aria-label", (spot.spot_name || "無題のスポット") + "を地図で見る");
+        name.appendChild(link);
+        head.appendChild(name);
         if (stampCounts && stampCounts[spot.id]) {
             const done = el("span", "work-done", "✓ 獲得" + (stampCounts[spot.id] > 1 ? " ×" + stampCounts[spot.id] : ""));
             head.appendChild(done);
         }
+        const go = el("span", "work-spot-go", "地図 ›");
+        go.setAttribute("aria-hidden", "true");
+        head.appendChild(go);
         li.appendChild(head);
 
         if (spot.spot_info) {
@@ -276,10 +285,6 @@ function renderSpots(spots, stampCounts) {
             });
             li.appendChild(info);
         }
-
-        const view = el("a", "btn btn-secondary work-spot-map", "地図で見る");
-        view.href = "map.html?spot=" + encodeURIComponent(spot.id);
-        li.appendChild(view);
 
         list.appendChild(li);
     });
