@@ -1,39 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#14537f"/>
-      <stop offset="1" stop-color="#0b3c5d"/>
-    </linearGradient>
-    <linearGradient id="pin" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#e9eff4"/>
-    </linearGradient>
-    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#04192a" flood-opacity=".45"/>
-    </filter>
-  </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <!-- 地図の道 -->
-  <g fill="none" stroke="#ffffff" stroke-opacity=".09" stroke-width="14" stroke-linecap="round">
-    <path d="M-20 150 C 120 120, 200 210, 330 170 S 470 120, 540 140"/>
-    <path d="M60 -20 C 90 140, 40 300, 110 540"/>
-    <path d="M-20 400 C 140 360, 300 460, 540 380"/>
-    <path d="M430 -20 C 400 160, 470 300, 420 540"/>
-  </g>
-  <!-- 巡るルート（点線） -->
-  <path d="M86 446 C 150 430, 150 370, 210 380" fill="none" stroke="#f39c12" stroke-width="14" stroke-linecap="round" stroke-dasharray="2 30"/>
-  <circle cx="86" cy="446" r="14" fill="#f39c12"/>
-  <!-- ピン -->
-  <g filter="url(#shadow)">
-    <path d="M276 72c-80 0-140 60-140 136 0 96 118 196 132 224a9 9 0 0 0 16 0c14-28 132-128 132-224 0-76-60-136-140-136z" fill="url(#pin)"/>
-  </g>
-  <!-- 鳥居 -->
-  <g fill="#e53935" transform="translate(276 212)">
-    <path d="M-86 -66 Q 0 -54 86 -66 L 78 -46 Q 0 -38 -78 -46 Z"/>
-    <rect x="-66" y="-44" width="132" height="14" rx="2"/>
-    <rect x="-8" y="-32" width="16" height="22"/>
-    <rect x="-74" y="-14" width="148" height="14" rx="2"/>
-    <rect x="-52" y="-32" width="18" height="108" rx="3"/>
-    <rect x="34" y="-32" width="18" height="108" rx="3"/>
+  <!-- 聖地巡礼NAVI のアイコン：折りたたんだ地図と、星（聖地）へ向かうルート -->
+  <rect width="512" height="512" fill="#0b3c5d"/>
+  <g transform="translate(0 6)">
+    <path d="M84 132 L 196 100 L 316 132 L 428 100 V 380 L 316 412 L 196 380 L 84 412 Z" fill="#e9f1f6"/>
+    <path d="M196 100 V 380 L 316 412 V 132 Z" fill="#d3e2ec"/>
+    <path d="M128 352 C 170 300, 190 330, 230 290 S 300 230, 352 196" fill="none" stroke="#f39c12" stroke-width="20" stroke-linecap="round" stroke-dasharray="2 30"/>
+    <circle cx="128" cy="352" r="18" fill="#f39c12"/>
+    <path d="M370 132 l 15 32 35 4 -26 24 7 35 -31 -18 -31 18 7 -35 -26 -24 35 -4 z" fill="#e53935"/>
   </g>
 </svg>
