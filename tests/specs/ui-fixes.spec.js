@@ -85,7 +85,7 @@ test("ロゴ：ログイン画面と左上のメニューは、アプリのア�
     await seed(page);
     await page.goto("html/login.html");
     const logo = page.locator(".app-logo");
-    await expect(logo).toHaveAttribute("src", "../images/icons/icon.svg");
+    await expect(logo).toHaveAttribute("src", "../images/icons/icon-192.png");
     expect(await logo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
 
     await page.goto("html/map.html");
