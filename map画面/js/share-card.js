@@ -19,6 +19,39 @@
         g.closePath();
     }
 
+    // アプリのアイコン（images/icons/icon.svg と同じ絵：折りたたんだ地図と、星へ向かうルート）を描く
+    // x, y は左上、size は一辺の長さ。絵は 512 四方で作ってあるので縮めて描く
+    function drawLogo(g, x, y, size) {
+        if (typeof Path2D !== "function") return;
+        g.save();
+        g.translate(x, y);
+        g.scale(size / 512, size / 512);
+        g.fillStyle = "#0b3c5d";
+        roundRect(g, 0, 0, 512, 512, 112);
+        g.fill();
+        g.strokeStyle = "rgba(255, 255, 255, .5)";
+        g.lineWidth = 12;
+        g.stroke();
+        g.translate(0, 6);
+        g.fillStyle = "#e9f1f6";
+        g.fill(new Path2D("M84 132 L 196 100 L 316 132 L 428 100 V 380 L 316 412 L 196 380 L 84 412 Z"));
+        g.fillStyle = "#d3e2ec";
+        g.fill(new Path2D("M196 100 V 380 L 316 412 V 132 Z"));
+        g.strokeStyle = "#f39c12";
+        g.lineWidth = 20;
+        g.lineCap = "round";
+        g.setLineDash([2, 30]);
+        g.stroke(new Path2D("M128 352 C 170 300, 190 330, 230 290 S 300 230, 352 196"));
+        g.setLineDash([]);
+        g.fillStyle = "#f39c12";
+        g.beginPath();
+        g.arc(128, 352, 18, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = "#e53935";
+        g.fill(new Path2D("M370 132 l 15 32 35 4 -26 24 7 35 -31 -18 -31 18 7 -35 -26 -24 35 -4 z"));
+        g.restore();
+    }
+
     // 長い文字は、幅に収まるように後ろを「…」にする
     function fitText(g, text, maxWidth) {
         let value = String(text || "");
@@ -51,7 +84,15 @@
         g.textAlign = "center";
         g.textBaseline = "middle";
         g.font = "bold 52px " + FONT;
-        g.fillText("⛩️ 聖地巡礼NAVI", W / 2, 80);
+        // アイコンと名前を、まとめて真ん中に置く
+        const LOGO = 72;
+        const GAP = 18;
+        const nameWidth = g.measureText("聖地巡礼NAVI").width;
+        const left = (W - (LOGO + GAP + nameWidth)) / 2;
+        drawLogo(g, left, 80 - LOGO / 2, LOGO);
+        g.textAlign = "left";
+        g.fillText("聖地巡礼NAVI", left + LOGO + GAP, 80);
+        g.textAlign = "center";
 
         // 見出し・大きな数字・説明
         g.fillStyle = "#0b3c5d";
