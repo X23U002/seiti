@@ -2875,24 +2875,37 @@ body {
 
 .route-actions > button {
     flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
     width: auto !important;
     min-width: 0;
-    min-height: 38px;
+    min-height: 44px;
     margin-top: 0 !important;
-    padding: 6px 4px !important;
+    padding: 4px 2px !important;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: 11px;
+    line-height: 1.2;
     white-space: nowrap;
 }
 
-.route-actions > #open-google-route {
-    flex: 1.4;
+/* アイコンの下に短い名前（何をするボタンか分かるように） */
+.route-actions > button .icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
 }
 
-/* 圏外用に、ルートの周りの地図を保存（小さいアイコンのボタン） */
-.route-actions > .route-save-map {
-    flex: 0 0 40px;
-    font-size: 16px;
+.route-action-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.route-actions > #open-google-route {
+    flex: 1.5;
 }
 
 /* ルートを生成するボタンも少し低くする */
@@ -3029,14 +3042,19 @@ body {
     }
 
     /* 通知は画面上部に出し、下のパネル（聖地の詳細・ルート案内）を隠さないようにする。
-       地図のピンに重ならないよう、少しの間だけ「作品で絞り込み」の段の上に、細く出す */
+       「作品で絞り込み」「一覧」のボタンに重ならないよう、その段のすぐ下に細く出す */
     #toast {
-        top: 82px;
+        top: 132px;
         bottom: auto;
         /* 画面の幅いっぱいまでは1行で出す（真ん中寄せのため、そのままだと半分の幅で折り返す） */
         width: max-content;
         padding: 9px 16px;
         font-size: 13px;
+    }
+
+    /* 絞り込み中の作品の札が2段目に出ている時は、その下に出す */
+    body:has(#filter-chips:not(:empty)) #toast {
+        top: 176px;
     }
 
     /* ルート案内は画面下に置き、地図の上部を覆わないようにする */

@@ -6279,7 +6279,9 @@ function updateSaveRouteButton() {
         getRouteKey() === lastSavedRouteKey;
 
     button.disabled = saved || isSavingRoute;
-    button.textContent =
+    // アイコンはそのまま、下の名前だけ変える
+    const label = button.querySelector(".route-action-label") || button;
+    label.textContent =
         isSavingRoute
             ? "保存中…"
             : saved

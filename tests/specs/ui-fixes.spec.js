@@ -142,3 +142,37 @@ test("共有する画像のタイトルに ⛩️ の文字を使わない（ア
     expect(source).not.toContain("⛩️ 聖地巡礼NAVI");
     expect(source).toContain("drawLogo(");
 });
+
+test("ルート案内の下のボタンは、アイコンと名前（Googleマップ・保存・共有・圏外用）で1段に並ぶ", async ({ page }) => {
+    const station = spotNamed("京阪宇治駅");
+    await seed(page);
+    await page.goto("html/map.html?route=" + bridge.id + "," + station.id);
+    const buttons = page.locator(".route-actions > button");
+    await expect(buttons).toHaveCount(4);
+    await expect(buttons.locator(".route-action-label")).toHaveText(["Googleマップ", "保存", "共有", "圏外用"]);
+    const boxes = await buttons.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ y: r.y, right: r.right, h: r.height })));
+    expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(1);
+    for (const box of boxes) expect(box.right).toBeLessThanOrEqual(390);
+    // 名前が切れていない（「…」にならない）
+    const cut = await buttons.locator(".route-action-label").evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length);
+    expect(cut).toBe(0);
+});
+
+test("作品一覧のカードは低く、スタンプの数は作品名の右に出る", async ({ page }) => {
+    await seed(page, { ...MEMBER, data: member() });
+    await page.goto("html/works.html");
+    const card = page.locator(".work-card", { hasText: bridge.title_name });
+    await expect(card.locator(".work-progress-label")).toContainText("スタンプ 0 /");
+    const [title, label, box] = await Promise.all([card.locator("h2").boundingBox(), card.locator(".work-progress-label").boundingBox(), card.boundingBox()]);
+    expect(label.x).toBeGreaterThan(title.x + title.width - 1);
+    expect(box.height).toBeLessThan(100);
+});
+
+test("地図のお知らせは、「作品で絞り込み」「一覧」のボタンに重ならない", async ({ page }) => {
+    await seed(page);
+    await page.goto("html/map.html");
+    await page.evaluate(() => window.showToast("テストのお知らせ"));
+    const toast = await page.locator("#toast").boundingBox();
+    const filter = await page.locator("#filter-btn").boundingBox();
+    expect(toast.y).toBeGreaterThanOrEqual(filter.y + filter.height);
+});

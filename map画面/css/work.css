@@ -35,9 +35,13 @@
     list-style: none;
 }
 
+/* 1画面に多くの作品が見えるよう低くする：左に作品名と聖地の数、右にスタンプの数、下に細い進み具合 */
 .work-card {
-    display: block;
-    padding: 16px 18px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-items: center;
+    padding: 12px 14px 12px 16px;
     border-left: 6px solid var(--work-color, var(--color-primary));
     color: var(--color-text);
     text-decoration: none;
@@ -50,13 +54,16 @@
 }
 
 .work-card h2 {
-    margin: 0 0 4px;
-    font-size: 17px;
+    grid-column: 1;
+    margin: 0 0 2px;
+    font-size: 16px;
+    line-height: 1.35;
     color: var(--color-primary);
     overflow-wrap: anywhere;
 }
 
 .work-meta {
+    grid-column: 1;
     margin: 0;
     font-size: 13px;
     color: var(--color-text-sub);
@@ -64,8 +71,10 @@
 
 /* スタンプの進み具合 */
 .work-progress {
-    height: 8px;
-    margin-top: 10px;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    height: 5px;
+    margin-top: 8px;
     border-radius: 4px;
     background: var(--color-bg);
     overflow: hidden;
@@ -81,7 +90,11 @@
 }
 
 .work-progress-label {
-    margin: 4px 0 0;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+    text-align: right;
+    white-space: nowrap;
     font-size: 12px;
     font-weight: bold;
     color: var(--color-text-sub);
