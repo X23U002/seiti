@@ -1562,13 +1562,13 @@ function renderSpotList() {
                     <li>
                         <button type="button" class="spot-list-item" data-spot-id="${escapeHTML(String(spot.id))}">
                             <span class="spot-list-thumb" style="background:${escapeHTML(color)};" aria-hidden="true">
-                                <span class="spot-list-initial">${escapeHTML(getTitleInitial(title))}</span>
+                                <svg class="spot-list-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
                                 ${image ? `<img src="${escapeHTML(image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
                             </span>
                             <span class="spot-list-body">
                                 <span class="spot-list-name">${escapeHTML(spot.spot_name || "無題のスポット")}</span>
                                 <span class="spot-list-meta">
-                                    <span class="spot-list-title">${escapeHTML(title)}</span>
+                                    <span class="spot-list-title"><span class="spot-list-dot" style="background:${escapeHTML(color)};" aria-hidden="true"></span>${escapeHTML(title)}</span>
                                     ${episode ? `<span class="popup-ep">${escapeHTML(episode)}</span>` : ""}
                                 </span>
                             </span>
@@ -4015,6 +4015,8 @@ function populateAnimeList() {
             // 今絞り込んでいる作品にはチェックを付けておく
             checkbox.checked =
                 activeFilter.titles.includes(title);
+            // チェックしたら、すぐ地図に反映する
+            checkbox.addEventListener("change", applyFilterLive);
 
             // ピンと同じ色の丸（凡例）
             const dot =
@@ -4141,6 +4143,7 @@ function createEpisodePanel(title) {
                     "aria-pressed",
                     String(option.getAttribute("aria-pressed") !== "true")
                 );
+                applyFilterLive();
             };
             panel.appendChild(option);
         }
@@ -4177,6 +4180,7 @@ window.openFilter =
             };
 
         window.searchAnime();
+        updateFilterCount();
 
         document
             .getElementById(
@@ -4256,63 +4260,8 @@ window.searchAnime =
 // =========================================================
 window.applyFilter =
     function () {
-        const previous = {
-            titles: activeFilter.titles.slice(),
-            episodes: activeFilter.episodes,
-            keyword: activeFilter.keyword
-        };
-
-        activeFilter.keyword =
-            document
-                .getElementById(
-                    "anime-search"
-                )
-                .value
-                .trim();
-
-        activeFilter.titles =
-            Array.from(
-                document.querySelectorAll(
-                    "#anime-list input[type='checkbox']:checked"
-                )
-            ).map(
-                function (checkbox) {
-                    return checkbox.value;
-                }
-            );
-
-        // チェックした作品ごとに、選んだ話
-        activeFilter.episodes = {};
-        document
-            .querySelectorAll(
-                "#anime-list .anime-item"
-            )
-            .forEach(
-                function (item) {
-                    const title = item.dataset.title;
-                    if (!activeFilter.titles.includes(title)) {
-                        return;
-                    }
-                    const keys = Array.from(
-                        item.querySelectorAll(
-                            ".episode-option[aria-pressed='true']"
-                        )
-                    ).map(
-                        function (option) {
-                            return option.dataset.key;
-                        }
-                    );
-                    if (keys.length > 0) {
-                        activeFilter.episodes[title] = keys;
-                    }
-                }
-            );
-
-        // 1件も無い時は元の絞り込みに戻し、画面は閉じずに知らせる
-        if (filterSpots().length === 0) {
-            activeFilter.titles = previous.titles;
-            activeFilter.episodes = previous.episodes;
-            activeFilter.keyword = previous.keyword;
+        // 閉じる前に、今の選び方をもう一度反映する（1件も無い時は閉じずに知らせる）
+        if (!applyFilterLive()) {
             window.showToast(
                 "条件に合うスポットは見つかりませんでした",
                 "error"
@@ -4320,10 +4269,108 @@ window.applyFilter =
             return;
         }
 
-        applyActiveFilter();
         window.closeFilter();
         fitFilteredSpots();
     };
+
+// 絞り込み画面で選んだ作品・話・検索の言葉を、activeFilter に入れる
+function readFilterForm() {
+    activeFilter.keyword =
+        document
+            .getElementById(
+                "anime-search"
+            )
+            .value
+            .trim();
+
+    activeFilter.titles =
+        Array.from(
+            document.querySelectorAll(
+                "#anime-list input[type='checkbox']:checked"
+            )
+        ).map(
+            function (checkbox) {
+                return checkbox.value;
+            }
+        );
+
+    // チェックした作品ごとに、選んだ話
+    activeFilter.episodes = {};
+    document
+        .querySelectorAll(
+            "#anime-list .anime-item"
+        )
+        .forEach(
+            function (item) {
+                const title = item.dataset.title;
+                if (!activeFilter.titles.includes(title)) {
+                    return;
+                }
+                const keys = Array.from(
+                    item.querySelectorAll(
+                        ".episode-option[aria-pressed='true']"
+                    )
+                ).map(
+                    function (option) {
+                        return option.dataset.key;
+                    }
+                );
+                if (keys.length > 0) {
+                    activeFilter.episodes[title] = keys;
+                }
+            }
+        );
+}
+
+// 選んだらすぐ地図に反映する（「閉じる」を押すまで待たない）。
+// 1件も無くなる時は地図はそのままにして、絞り込み画面に知らせる。反映できたら true
+function applyFilterLive() {
+    const previous = {
+        titles: activeFilter.titles.slice(),
+        episodes: activeFilter.episodes,
+        keyword: activeFilter.keyword
+    };
+
+    readFilterForm();
+
+    const count = filterSpots().length;
+    const status = document.getElementById("filter-count");
+
+    if (count === 0) {
+        activeFilter.titles = previous.titles;
+        activeFilter.episodes = previous.episodes;
+        activeFilter.keyword = previous.keyword;
+        if (status) {
+            status.textContent = "条件に合う聖地がありません（地図はそのままです）";
+            status.classList.add("is-empty");
+        }
+        return false;
+    }
+
+    applyActiveFilter();
+    updateFilterCount();
+    return true;
+}
+
+// 作品名を入力している間は、打ち終わるのを少し待ってから反映する
+let filterLiveTimer = null;
+window.scheduleFilterLive = function () {
+    clearTimeout(filterLiveTimer);
+    filterLiveTimer = setTimeout(applyFilterLive, 300);
+};
+
+// 絞り込み画面の「地図に○か所を表示中」
+function updateFilterCount() {
+    const status = document.getElementById("filter-count");
+    if (!status) {
+        return;
+    }
+    const filtered = activeFilter.titles.length || activeFilter.keyword;
+    status.classList.remove("is-empty");
+    status.textContent = filtered
+        ? "地図に " + currentSpots.length + "か所を表示中"
+        : "すべての聖地（" + spots.length + "か所）を表示中";
+}
 
 // 絞り込んだ聖地が全部見えるように地図を動かす
 function fitFilteredSpots() {
@@ -4391,6 +4438,7 @@ window.resetFilter =
         activeFilter.episodes = {};
         activeFilter.keyword = "";
         applyActiveFilter();
+        updateFilterCount();
     };
 
 // =========================================================

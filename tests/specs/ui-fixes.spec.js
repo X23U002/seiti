@@ -80,3 +80,65 @@ test("ランキングへの入口：ログインしていない時は、順位�
     await page.goto("html/mypage.html");
     await expect(page.locator("#rank-banner-value")).toHaveText("みんなの順位を見る");
 });
+
+test("ロゴ：ログイン画面と左上のメニューは、アプリのアイコンの絵（⛩️ の文字ではない）", async ({ page }) => {
+    await seed(page);
+    await page.goto("html/login.html");
+    const logo = page.locator(".app-logo");
+    await expect(logo).toHaveAttribute("src", "../images/icons/icon.svg");
+    expect(await logo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+
+    await page.goto("html/map.html");
+    await page.click("#hamburger-btn");
+    await expect(page.locator(".side-menu-logo img")).toBeVisible();
+    await expect(page.locator(".side-menu-logo")).toHaveText("聖地巡礼NAVI");
+});
+
+test("左上のメニューからランキングを開ける", async ({ page }) => {
+    await seed(page);
+    await page.goto("html/map.html");
+    await page.click("#hamburger-btn");
+    await page.locator("#side-menu a", { hasText: "ランキング" }).click();
+    await expect(page).toHaveURL(/ranking\.html/);
+});
+
+test("近くの聖地の一覧：写真が無い聖地は、作品の色にピンの印（作品名の1文字目は出さない）。作品名の前に色の点", async ({ page }) => {
+    await seed(page);
+    await page.goto("html/map.html");
+    await page.click("#spot-list-btn");
+    const first = page.locator(".spot-list-item").first();
+    await expect(first).toBeVisible();
+    await expect(first.locator(".spot-list-thumb .spot-list-pin")).toHaveCount(1);
+    await expect(first.locator(".spot-list-thumb")).toHaveText("");
+    await expect(first.locator(".spot-list-title .spot-list-dot")).toHaveCount(1);
+});
+
+test("作品の絞り込み：チェックするとすぐ地図に反映され、何か所出ているか分かる。「閉じる」で閉じる", async ({ page }) => {
+    await seed(page);
+    await page.goto("html/map.html");
+    await page.waitForFunction(() => window.__map && window.__map.loaded());
+    const all = await page.locator(".mapboxgl-marker[data-spot-id], .spot-cluster, .spot-dot").count();
+    await page.click("#filter-btn");
+    await expect(page.locator("#filter-count")).toContainText("すべての聖地");
+
+    const title = bridge.title_name;
+    await page.locator(`#anime-list .anime-item[data-title="${title}"] input[type=checkbox]`).check();
+    // 閉じなくても、もう絞り込まれている
+    await expect(page.locator("#filter-chips .filter-chip")).toHaveCount(1);
+    await expect(page.locator("#filter-count")).toContainText("地図に");
+    await expect(page.locator("#filter-modal")).toBeVisible();
+
+    await expect(page.locator("#filter-ok")).toHaveText("閉じる");
+    await page.click("#filter-ok");
+    await expect(page.locator("#filter-modal")).toBeHidden();
+    await expect(page.locator("#filter-chips .filter-chip")).toHaveCount(1);
+    expect(all).toBeGreaterThan(0);
+});
+
+test("共有する画像のタイトルに ⛩️ の文字を使わない（アイコンの絵を描く）", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const source = fs.readFileSync(path.resolve(process.cwd(), "../map画面/js/share-card.js"), "utf8");
+    expect(source).not.toContain("⛩️ 聖地巡礼NAVI");
+    expect(source).toContain("drawLogo(");
+});

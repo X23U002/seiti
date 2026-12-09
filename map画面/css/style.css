@@ -1182,9 +1182,17 @@ body {
 }
 
 .side-menu-logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 17px;
     font-weight: bold;
     letter-spacing: 1px;
+}
+
+.side-menu-logo img {
+    border: 1px solid rgba(255, 255, 255, .5);
+    border-radius: 7px;
 }
 
 #close-menu {
@@ -2679,6 +2687,18 @@ body {
     margin: -6px 0 8px;
     font-size: 12px;
     color: #6b7b8c;
+}
+
+/* 地図に何か所出ているか（選ぶたびに変わる） */
+.filter-count {
+    margin: 0 0 8px;
+    color: #0b3c5d;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.filter-count.is-empty {
+    color: #c0392b;
 }
 
 #anime-list label {
@@ -4592,7 +4612,7 @@ a.popup-title:focus-visible {
     background: #f3f6f8;
 }
 
-/* 写真（無ければ作品の色と1文字目） */
+/* 写真（無ければ作品の色に、地図のピンの印） */
 .spot-list-thumb {
     position: relative;
     flex-shrink: 0;
@@ -4605,10 +4625,24 @@ a.popup-title:focus-visible {
     border-radius: 8px;
 }
 
-.spot-list-initial {
-    color: white;
-    font-size: 20px;
-    font-weight: bold;
+.spot-list-pin {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+/* 作品名の前の、作品の色の点 */
+.spot-list-dot {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 9px;
+    height: 9px;
+    margin-right: 5px;
+    border-radius: 50%;
+    vertical-align: 1px;
 }
 
 .spot-list-thumb img {
