@@ -40,7 +40,7 @@
     <!-- 自作CSS -->
     <link
         rel="stylesheet"
-        href="../css/style.css?v=5cc57a46"
+        href="../css/style.css?v=351f6319"
     >
 
     <!-- スタンプのランク（回数で枠の色が変わる） -->
@@ -443,15 +443,18 @@
                     type="button"
                     title="Googleマップで徒歩案内"
                 >
-                    Googleマップ
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
+                    <span class="route-action-label">Googleマップ</span>
                 </button>
 
                 <!-- ログイン中は、マイページから開けるように保存できる -->
                 <button
                     id="save-route"
                     type="button"
+                    title="このルートを保存（マイページの「お気に入り・履歴」から開ける）"
                 >
-                    保存
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+                    <span class="route-action-label">保存</span>
                 </button>
 
                 <!-- リンクにして LINE などで送る（開いた人の地図に同じルートが入る） -->
@@ -460,7 +463,8 @@
                     type="button"
                     title="このルートを LINE などで送る"
                 >
-                    送る
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg>
+                    <span class="route-action-label">共有</span>
                 </button>
 
                 <!-- 出かける前に、ルートの聖地のまわりの地図を端末に残す（圏外でも地図が出る。offline-map.js） -->
@@ -471,7 +475,8 @@
                     title="圏外用に、ルートの周りの地図を保存"
                     aria-label="圏外用に、ルートの周りの地図を保存"
                 >
-                    📥
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
+                    <span class="route-action-label" aria-hidden="true">圏外用</span>
                 </button>
 
             </div>
@@ -515,7 +520,7 @@
     ====================================================== -->
     <script
         type="module"
-        src="../js/Script.js?v=fd2956d3"
+        src="../js/Script.js?v=77640906"
     ></script>
 
 
