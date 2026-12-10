@@ -40,6 +40,27 @@ async function openMyPlan(page) {
     await page.selectOption("#my-plan-title", EUPHO);
 }
 
+test("出発地・希望の入力例は、選んだ作品の聖地に合わせて変わる（ほかの作品の場所を出さない）", async ({ page }) => {
+    await fakeServer(page, () => [200, PLAN]);
+    await seed(page, loggedIn);
+    await openMyPlan(page);
+    // 響け！ユーフォニアム：駅の付く聖地を出発地の例に
+    await expect(page.locator("#my-plan-start")).toHaveAttribute("placeholder", /^\(例\) .*駅/);
+    const euphoStart = await page.locator("#my-plan-start").getAttribute("placeholder");
+
+    // ほかの作品にすると、その作品の聖地の名前になる
+    const other = "ゆるキャン△";
+    await page.selectOption("#my-plan-title", other);
+    const names = (await import("../fixtures/spots.json", { with: { type: "json" } })).default
+        .filter((spot) => spot.title_name === other).map((spot) => spot.spot_name);
+    const start = (await page.locator("#my-plan-start").getAttribute("placeholder")).replace("(例) ", "").replace("…", "");
+    const wishes = await page.locator("#my-plan-wishes").getAttribute("placeholder");
+    expect(names.some((name) => name.startsWith(start))).toBe(true);
+    expect(start).not.toBe(euphoStart.replace("(例) ", ""));
+    expect(wishes).not.toContain("宇治");
+    expect(wishes).not.toContain("ベンチ");
+});
+
 test("作品ページには出さず、地図のおすすめルートの画面に出す", async ({ page }) => {
     await fakeServer(page, () => [200, { plan: PLAN, remaining: 4 }]);
     await seed(page, loggedIn);

@@ -30,7 +30,7 @@ import {
 import { findSpotPhotos, getSpotImageSrc } from "./spot-image.js?v=088f277f";
 
 // 聖地を訪れる人への情報（入れる時間・定休日など）とマナー
-import { getVisitInfo } from "./spot-info.js?v=926febaf";
+import { getVisitInfo } from "./spot-info.js?v=70da01c8";
 
 // おすすめ聖地巡礼ルート
 import {
@@ -44,7 +44,7 @@ import {
 import { startOnboarding } from "./onboarding.js?v=f6c278bc";
 
 // AI でつくるマイプラン（おすすめルートの画面の下）
-import { refreshMyPlan, setupMyPlan } from "./my-plan.js?v=c168cc3c";
+import { refreshMyPlan, setupMyPlan } from "./my-plan.js?v=66abdb21";
 
 // スマホの聖地の詳細パネルを、なぞって閉じる・全画面に広げる
 import { enableSheetDrag } from "./sheet-drag.js?v=61204c4c";
@@ -835,6 +835,12 @@ function startMyPlan() {
         getTitles: getMyPlanTitles,
         getDefaultTitle: function () {
             return activeFilter.titles[0] || "";
+        },
+        getSpotNames: function (title) {
+            return spots
+                .filter(function (spot) { return getTitleName(spot) === title; })
+                .map(function (spot) { return spot.spot_name || ""; })
+                .filter(Boolean);
         },
         startPlan: function (plan) {
             startRouteFromSpotIds(
