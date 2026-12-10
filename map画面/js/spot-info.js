@@ -6,7 +6,7 @@ export const VISIT_FIELDS = [
     { key: "open_hours", label: "入れる時間", max: 100, placeholder: "(例) 9:00〜17:00（境内は24時間）" },
     { key: "closed_days", label: "定休日", max: 100, placeholder: "(例) 月曜日（祝日の時は翌日）" },
     { key: "fee", label: "料金", max: 100, placeholder: "(例) 無料／大人 600円" },
-    { key: "access", label: "アクセス", max: 200, placeholder: "(例) 京阪宇治駅から徒歩5分" },
+    { key: "access", label: "アクセス", max: 200, placeholder: "(例) 最寄り駅から徒歩5分" },
     { key: "caution", label: "注意", max: 300, placeholder: "(例) 私有地のため敷地内に入らない・店内の撮影は禁止" }
 ];
 

@@ -70,6 +70,27 @@ function selectedTitle() {
     return document.getElementById("my-plan-title").value;
 }
 
+// 出発地・希望の入力例を、選んだ作品の聖地に合わせる（どの作品でも同じ例だと、関係ない作品の場所が出てしまう）
+// 出発地は、その作品の聖地のうち名前に「駅」が付く所（無ければ最初の聖地）。希望は、別の聖地の名前を使う
+function updateExamples(title) {
+    const startInput = document.getElementById("my-plan-start");
+    const wishesInput = document.getElementById("my-plan-wishes");
+    if (!startInput || !wishesInput) return;
+
+    const short = function (name) {
+        const text = String(name || "");
+        return text.length > 14 ? text.slice(0, 14) + "…" : text;
+    };
+    const names = options && options.getSpotNames ? options.getSpotNames(title) : [];
+    const station = names.find(function (name) { return /駅/.test(name); });
+    const wish = names.find(function (name) { return name !== station; });
+
+    startInput.placeholder = "(例) " + (station || names[0] ? short(station || names[0]) : "最寄り駅");
+    wishesInput.placeholder = wish
+        ? "(例) 「" + short(wish) + "」は必ず行きたい・坂は少なめ"
+        : "(例) 坂は少なめ・お昼ごはんも食べたい";
+}
+
 // 作品の選択肢を作り直す（聖地の読み込みや、絞り込みが変わった時）
 export function refreshMyPlan() {
     if (!options) return;
@@ -85,6 +106,7 @@ export function refreshMyPlan() {
         select.appendChild(option);
     });
     if (titles.includes(current)) select.value = current;
+    updateExamples(selectedTitle());
 
     document.getElementById("my-plan-submit").textContent =
         readSavedPlan(selectedTitle()) ? "別のマイプランを作ってもらう" : "マイプランを作ってもらう";
@@ -94,6 +116,7 @@ export function refreshMyPlan() {
 // startPlan(plan)：プランをルート案内に入れる
 // getTitles()：選べる作品（聖地が2か所以上ある作品）
 // getDefaultTitle()：最初に選んでおく作品（絞り込み中の作品など）
+// getSpotNames(title)：その作品の聖地の名前（入力例に使う）
 export async function setupMyPlan(settings) {
     const section = document.getElementById("my-plan");
     if (!section || !isAiPlanAvailable()) return;
@@ -110,6 +133,7 @@ export async function setupMyPlan(settings) {
         status.textContent = "";
         button.textContent = readSavedPlan(select.value) ? "別のマイプランを作ってもらう" : "マイプランを作ってもらう";
         renderPlan(readSavedPlan(select.value));
+        updateExamples(select.value);
     });
 
     form.addEventListener("submit", async function (event) {
