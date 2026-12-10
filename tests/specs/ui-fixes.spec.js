@@ -176,3 +176,16 @@ test("地図のお知らせは、「作品で絞り込み」「一覧」のボ�
     const filter = await page.locator("#filter-btn").boundingBox();
     expect(toast.y).toBeGreaterThanOrEqual(filter.y + filter.height);
 });
+
+test("入力例：特定の作品・場所や、決まったパスワードを例にしない", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const root = path.resolve(process.cwd(), "../map画面");
+    const files = ["html/register.html", "html/login.html", "html/newaccount.html", "html/forgot_password.html", "html/information.html", "html/admin.html", "html/map.html", "js/spot-info.js", "js/spot-table.js"];
+    for (const file of files) {
+        const placeholders = [...fs.readFileSync(path.join(root, file), "utf8").matchAll(/placeholder(?:="|\s*[:=]\s*")([^"]*)"/g)].map((m) => m[1]);
+        for (const text of placeholders) {
+            expect(text, file).not.toMatch(/宇治|京阪|ユーフォ|ベンチ|君の名は|須賀|seiti555|eupho|real\/s11/);
+        }
+    }
+});

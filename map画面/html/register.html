@@ -48,7 +48,7 @@
                 <!-- 作品名 -->
                 <div class="form-group">
                     <label for="animeName">作品名<span class="required">必須</span></label>
-                    <input type="text" id="animeName" placeholder="(例) 君の名は。" aria-describedby="animeName-hint" maxlength="100" list="title-options">
+                    <input type="text" id="animeName" placeholder="作品の正式名称" aria-describedby="animeName-hint" maxlength="100" list="title-options">
                     <datalist id="title-options"></datalist>
                     <p class="form-hint" id="animeName-hint">略称ではなく正式名称で入力してください。既にある作品は候補から選べます。</p>
                     <p class="error-text">作品名を入力してください（100文字以内）。</p>
@@ -57,14 +57,14 @@
                 <!-- スポット名 -->
                 <div class="form-group">
                     <label for="spotName">スポット名<span class="required">必須</span></label>
-                    <input type="text" id="spotName" placeholder="(例) 須賀神社の階段" maxlength="100">
+                    <input type="text" id="spotName" placeholder="(例) ○○駅の北口・△△神社の石段" maxlength="100">
                     <p class="error-text">スポット名を入力してください（100文字以内）。</p>
                 </div>
 
                 <!-- スポット説明 -->
                 <div class="form-group">
                     <label for="spotText">スポットの説明<span class="required">必須</span></label>
-                    <textarea id="spotText" placeholder="(例) 主人公たちが待ち合わせをした階段" aria-describedby="spotText-hint" maxlength="1000"></textarea>
+                    <textarea id="spotText" placeholder="(例) 第3話で、主人公たちが待ち合わせをした場所。駅を出てすぐの広場" aria-describedby="spotText-hint" maxlength="1000"></textarea>
                     <p class="form-hint" id="spotText-hint">どのシーンで登場したかを書いていただけると助かります。</p>
                     <p class="error-text">スポットの説明を入力してください（1000文字以内）。</p>
                 </div>
@@ -83,7 +83,7 @@
                 <div class="form-group">
                     <label for="address">場所<span class="required">必須</span></label>
                     <div class="address-row">
-                        <input type="text" id="address" placeholder="(例) 東京都新宿区須賀町5" autocomplete="street-address" maxlength="200">
+                        <input type="text" id="address" placeholder="(例) ○○県○○市○○町1-2" autocomplete="street-address" maxlength="200">
                         <button type="button" class="btn btn-secondary" id="geocode-btn">位置を調べる</button>
                     </div>
                     <p class="form-hint" id="coord-text"></p>
