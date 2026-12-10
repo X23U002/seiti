@@ -149,7 +149,8 @@ test("ルート案内の下のボタンは、アイコンと名前（Googleマ�
     await page.goto("html/map.html?route=" + bridge.id + "," + station.id);
     const buttons = page.locator(".route-actions > button");
     await expect(buttons).toHaveCount(4);
-    await expect(buttons.locator(".route-action-label")).toHaveText(["Googleマップ", "保存", "共有", "圏外用"]);
+    // URL で開いたルートは「保存したルートを開いた」扱いなので「保存済み」になる（長い方の名前でも切れないか確かめる）
+    await expect(buttons.locator(".route-action-label")).toHaveText(["Googleマップ", "保存済み", "共有", "圏外用"]);
     const boxes = await buttons.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ y: r.y, right: r.right, h: r.height })));
     expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(1);
     for (const box of boxes) expect(box.right).toBeLessThanOrEqual(390);
@@ -175,4 +176,17 @@ test("地図のお知らせは、「作品で絞り込み」「一覧」のボ�
     const toast = await page.locator("#toast").boundingBox();
     const filter = await page.locator("#filter-btn").boundingBox();
     expect(toast.y).toBeGreaterThanOrEqual(filter.y + filter.height);
+});
+
+test("入力例：特定の作品・場所や、決まったパスワードを例にしない", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const root = path.resolve(process.cwd(), "../map画面");
+    const files = ["html/register.html", "html/login.html", "html/newaccount.html", "html/forgot_password.html", "html/information.html", "html/admin.html", "html/map.html", "js/spot-info.js", "js/spot-table.js"];
+    for (const file of files) {
+        const placeholders = [...fs.readFileSync(path.join(root, file), "utf8").matchAll(/placeholder(?:="|\s*[:=]\s*")([^"]*)"/g)].map((m) => m[1]);
+        for (const text of placeholders) {
+            expect(text, file).not.toMatch(/宇治|京阪|ユーフォ|ベンチ|君の名は|須賀|seiti555|eupho|real\/s11/);
+        }
+    }
 });

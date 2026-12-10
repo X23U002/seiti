@@ -39,6 +39,57 @@ function showLoggedIn() {
     }
 }
 
+// ---------- ログインしている人の記録（回った聖地の数・ランキングの順位） ----------
+// ランキング（ranking コレクション）はだれでも読めるので、Web API で回った聖地の数だけを読む
+const RANKING_URL =
+    "https://firestore.googleapis.com/v1/projects/sisukai-121cf/databases/(default)/documents/ranking" +
+    "?pageSize=300&mask.fieldPaths=spot_count";
+
+async function showRecord() {
+    let uid = "";
+    try {
+        uid = localStorage.getItem("seitiCurrentUserId") || "";
+    } catch (error) {
+        uid = "";
+    }
+    const record = document.getElementById("hero-record");
+    if (!uid || !record) return;
+
+    try {
+        const counts = [];
+        let mine = 0;
+        let pageToken = "";
+        do {
+            const response = await fetch(RANKING_URL + (pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : ""));
+            if (!response.ok) throw new Error("ランキングを読めませんでした: " + response.status);
+            const json = await response.json();
+            (json.documents || []).forEach(function (row) {
+                const field = row.fields && row.fields.spot_count;
+                const count = field ? Number(field.integerValue || field.doubleValue || 0) : 0;
+                if (count <= 0) return;
+                counts.push(count);
+                if (row.name.split("/").pop() === uid) mine = count;
+            });
+            pageToken = json.nextPageToken || "";
+        } while (pageToken);
+
+        if (mine > 0) {
+            // 同じ数の人は同じ順位（自分より多い人の数 + 1）
+            const rank = counts.filter(function (count) { return count > mine; }).length + 1;
+            record.innerHTML = "";
+            record.append(
+                "回った聖地 ", Object.assign(document.createElement("b"), { textContent: mine }), "か所・ランキング ",
+                Object.assign(document.createElement("b"), { textContent: rank }), "位 / " + counts.length + "人 ›"
+            );
+        } else {
+            record.textContent = "聖地でスタンプを集めて、ランキングに載ろう ›";
+        }
+        record.hidden = false;
+    } catch (error) {
+        console.warn("自分の記録を読めませんでした:", error);
+    }
+}
+
 // ---------- 対応作品と聖地の数 ----------
 async function fetchSpots() {
     const list = [];
@@ -182,5 +233,6 @@ function showInstallHint() {
 }
 
 showLoggedIn();
+showRecord();
 showInstallHint();
 showWorks();

@@ -99,16 +99,16 @@ test("対応作品が読めない時も欄は残し、読めなかったこと�
     await expect(page.locator(".work-chip.is-skeleton")).toHaveCount(0);
 });
 
-test("画面のようすの画像と、LINE などで送った時の画像（OGP）がある", async ({ page }) => {
+test("できることの画面の画像と、LINE などで送った時の画像（OGP）がある", async ({ page }) => {
     await serveTop(page);
     await page.goto(TOP);
     const images = page.locator(".screen img");
-    await expect(images).toHaveCount(6);
+    await expect(images).toHaveCount(8);
     for (const src of await images.evaluateAll((list) => list.map((img) => img.getAttribute("src")))) {
         expect(fs.existsSync(path.join(ROOT, src.split("?")[0]))).toBe(true);
     }
     // 遅れて読む（loading="lazy"）ので、1枚ずつ見える所まで動かして確かめる
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
         await images.nth(i).scrollIntoViewIfNeeded();
         await expect.poll(() => images.nth(i).evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
     }
@@ -160,4 +160,47 @@ test("トップページから開いた操作ガイド・お問い合わせは�
     await expect(back).toHaveText("＜ トップ");
     await back.click();
     await expect(page).toHaveURL(TOP);
+});
+
+test("ログインしている人には、回った聖地の数とランキングの順位を出し、押すとランキングを開く", async ({ page }) => {
+    await serveTop(page);
+    const other = (count) => ({ user_name: "x", icon: "🦊", spot_count: count, title_counts: {}, updated_at: { __ts: 1 } });
+    page.__state.data = { ...page.__state.data, ranking: { u1: other(20), u3: other(8), uid2: other(8), u4: other(2) } };
+    await page.goto(TOP);
+    await page.evaluate(() => {
+        localStorage.setItem("seitiCurrentUserId", "uid2");
+        localStorage.setItem("seitiAccount", JSON.stringify({ nickname: "巡礼者", email: "p@x.jp" }));
+    });
+    await page.reload();
+    const record = page.locator("#hero-record");
+    await expect(record).toHaveText("回った聖地 8か所・ランキング 2位 / 4人 ›");
+    await expect(record).toHaveAttribute("href", "./map画面/html/ranking.html");
+
+    // まだランキングに載っていない人には、載るための案内
+    page.__state.data = { ...page.__state.data, ranking: { u1: other(20) } };
+    await page.reload();
+    await expect(record).toHaveText("聖地でスタンプを集めて、ランキングに載ろう ›");
+});
+
+test("ログインしていない人には、自分の記録は出さない", async ({ page }) => {
+    await serveTop(page);
+    await page.goto(TOP);
+    await expect(page.locator("#hero-guest")).toBeVisible();
+    await expect(page.locator("#hero-record")).toBeHidden();
+});
+
+test("「できること」は、画面の写真に説明を付けて並べる（ランキングもある）。写真はどれも読める", async ({ page }) => {
+    await serveTop(page);
+    await page.goto(TOP);
+    const screens = page.locator(".screens .screen");
+    await expect(screens).toHaveCount(8);
+    await expect(screens.locator("h3")).toContainText(["地図で聖地を探す", "写真と登場シーン", "ルートで巡る", "AI のマイプラン", "スタンプとバッジ", "ランキング", "作品ごとに見る", "3D で街を歩く"]);
+    for (const img of await screens.locator("img").all()) {
+        await img.scrollIntoViewIfNeeded();
+        await expect.poll(() => img.evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true);
+    }
+    // 「画面のようす」と「できること」は1つにまとめた
+    await expect(page.locator(".section-title", { hasText: "画面のようす" })).toHaveCount(0);
+    // 写真に宇治（響け！ユーフォニアム）だけの説明を付けない
+    for (const alt of await screens.locator("img").evaluateAll((els) => els.map((el) => el.alt))) expect(alt).not.toContain("宇治");
 });

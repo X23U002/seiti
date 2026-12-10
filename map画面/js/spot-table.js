@@ -380,7 +380,7 @@ function renderRow(row) {
     imageInput.type = "text";
     imageInput.dataset.field = "image";
     imageInput.value = row.image;
-    imageInput.placeholder = "例 eupho/eupho_s0701.jpg（空欄＝なし）";
+    imageInput.placeholder = "例 sakuhin/sakuhin_s0101.jpg（空欄＝なし）";
     imageInput.spellcheck = false;
     imageInput.setAttribute("aria-label", (row.isNew ? "新しい聖地" : row.original.spot_name) + "の画像");
     const preview = el("div", "image-preview");

@@ -19,7 +19,7 @@
     <meta name="twitter:card" content="summary_large_image">
 
     <link rel="stylesheet" href="./map画面/css/common.css?v=f9624d5f">
-    <link rel="stylesheet" href="./map画面/css/top.css?v=b846999a">
+    <link rel="stylesheet" href="./map画面/css/top.css?v=4e1b96d9">
 </head>
 <body>
 
@@ -46,6 +46,8 @@
             <!-- ログインしている人（top.js） -->
             <div class="hero-actions" id="hero-member" hidden>
                 <p class="hero-welcome"><span id="hero-member-name"></span>おかえりなさい</p>
+                <!-- 自分の記録（回った聖地の数・ランキングの順位。top.js） -->
+                <a class="hero-record" id="hero-record" href="./map画面/html/ranking.html" hidden></a>
                 <a href="./map画面/html/map.html" class="btn btn-start btn-map">地図をひらく</a>
                 <div class="hero-account">
                     <a href="./map画面/html/stamp.html" class="btn btn-outline btn-small">スタンプ帳</a>
@@ -89,93 +91,74 @@
         </section>
 
         <!-- =========================
-             画面のようす
+             できること（画面の写真と、その説明。スマホでは横にすべらせて見る）
              ========================= -->
         <section class="section section-alt">
-            <h2 class="section-title">画面のようす</h2>
+            <h2 class="section-title">できること</h2>
             <div class="screens">
                 <figure class="screen">
-                    <img src="./map画面/images/top/screen-map.jpg" alt="地図の画面。宇治の街に、聖地のピンが立っている" width="390" height="760" loading="lazy">
-                    <figcaption>地図のピンで<wbr>近くの聖地が<wbr>ひと目で分かる</figcaption>
-                </figure>
-                <figure class="screen">
-                    <img src="./map画面/images/top/screen-3d.jpg" alt="3D表示の画面。立体の街並みで、キャラクターが現在地に立ち、聖地のピンが見える" width="390" height="760" loading="lazy">
-                    <figcaption>3D 表示では<wbr>キャラクターと<wbr>街を歩ける</figcaption>
-                </figure>
-                <figure class="screen">
-                    <img src="./map画面/images/top/screen-detail.jpg" alt="聖地の詳細の画面。宇治橋の写真と、何話の場面か、ルートに追加のボタン" width="390" height="470" loading="lazy">
-                    <figcaption>ピンを押すと、<wbr>聖地の写真と<wbr>登場シーン</figcaption>
-                </figure>
-                <figure class="screen">
-                    <img src="./map画面/images/top/screen-ai.jpg" alt="おすすめルートの画面。AI でマイプランを作る欄" width="390" height="560" loading="lazy">
-                    <figcaption>AI が<wbr>あなた向けの<wbr>巡礼プランを作成</figcaption>
-                </figure>
-                <figure class="screen">
-                    <img src="./map画面/images/top/screen-stamp.jpg" alt="スタンプ帳の画面。集めたスタンプが聖地の写真で並ぶ" width="390" height="680" loading="lazy">
-                    <figcaption>集めたスタンプは<wbr>スタンプ帳に</figcaption>
-                </figure>
-                <figure class="screen">
-                    <img src="./map画面/images/top/screen-work.jpg" alt="作品ページの画面。おすすめルートとスタンプの進み具合" width="390" height="680" loading="lazy">
-                    <figcaption>作品ごとの<wbr>おすすめルート</figcaption>
-                </figure>
-            </div>
-        </section>
-
-        <!-- =========================
-             できること
-             ========================= -->
-        <section class="section">
-            <h2 class="section-title">できること</h2>
-            <div class="feature-grid">
-                <article class="feature">
-                    <div class="feature-icon" aria-hidden="true">📍</div>
-                    <div>
-                        <h3>地図で聖地を探す</h3>
+                    <img src="./map画面/images/top/screen-map.jpg" alt="地図の画面。東京から川崎にかけて、作品ごとの色のピンがたくさん立っている" width="390" height="760" loading="lazy">
+                    <figcaption>
+                        <h3><span aria-hidden="true">📍</span>地図で聖地を探す</h3>
                         <p>作品ごとに色分けされたピンで、近くの聖地がひと目で分かります。作品名や駅名で探したり、作品で絞り込んだりできます。</p>
-                    </div>
-                </article>
-                <article class="feature">
-                    <div class="feature-icon" aria-hidden="true">🎬</div>
-                    <div>
-                        <h3>作品ごとに見る</h3>
-                        <p>作品ページでは、聖地を話数の順に並べて見られます。「何期の何話」の場面か、写真と登場シーンで確かめられます。</p>
-                    </div>
-                </article>
-                <article class="feature">
-                    <div class="feature-icon" aria-hidden="true">💮</div>
-                    <div>
-                        <h3>スタンプとバッジ</h3>
-                        <p>聖地に着いたらスタンプを獲得。スタンプ帳で集まり具合を見たり、巡った数でバッジをもらえたりします。</p>
-                    </div>
-                </article>
-                <article class="feature">
-                    <div class="feature-icon" aria-hidden="true">🚶</div>
-                    <div>
-                        <h3>ルートで巡る</h3>
-                        <p>行きたい聖地を並べると、歩く道順を地図に出せます。Googleマップで道案内したり、ルートを友だちに送ったりもできます。</p>
-                    </div>
-                </article>
-                <article class="feature">
-                    <div class="feature-icon" aria-hidden="true">✨</div>
-                    <div>
-                        <h3>AI のマイプラン</h3>
+                    </figcaption>
+                </figure>
+                <figure class="screen">
+                    <img src="./map画面/images/top/screen-detail.jpg" alt="聖地の詳細の画面。大宮駅周辺の写真（5枚）と、登場シーン" width="390" height="760" loading="lazy">
+                    <figcaption>
+                        <h3><span aria-hidden="true">📷</span>写真と登場シーン</h3>
+                        <p>ピンを押すと、聖地の写真と「何期の何話」の場面が見られます。写真が何枚もある聖地は、横にすべらせて見られます。</p>
+                    </figcaption>
+                </figure>
+                <figure class="screen">
+                    <img src="./map画面/images/top/screen-route.jpg" alt="ルート案内の画面。大宮駅西口から3か所を回るルート" width="390" height="760" loading="lazy">
+                    <figcaption>
+                        <h3><span aria-hidden="true">🚶</span>ルートで巡る</h3>
+                        <p>行きたい聖地を並べると、歩く道順を地図に出せます。Googleマップで道案内したり、ルートを友だちに共有したりもできます。</p>
+                    </figcaption>
+                </figure>
+                <figure class="screen">
+                    <img src="./map画面/images/top/screen-ai.jpg" alt="おすすめルートの画面。AI でマイプランを作る欄" width="390" height="760" loading="lazy">
+                    <figcaption>
+                        <h3><span aria-hidden="true">✨</span>AI のマイプラン</h3>
                         <p>作品・使える時間・出発地・希望を入れると、AI があなた向けの巡礼プランを作ります。運営のおすすめルートもあります。</p>
-                    </div>
-                </article>
-                <article class="feature">
-                    <div class="feature-icon" aria-hidden="true">🏙️</div>
-                    <div>
-                        <h3>3D で街を歩く</h3>
+                    </figcaption>
+                </figure>
+                <figure class="screen">
+                    <img src="./map画面/images/top/screen-stamp.jpg" alt="スタンプ帳の画面。集めたスタンプが聖地の写真で並ぶ" width="390" height="760" loading="lazy">
+                    <figcaption>
+                        <h3><span aria-hidden="true">💮</span>スタンプとバッジ</h3>
+                        <p>聖地に着いたらスタンプを獲得。スタンプ帳で集まり具合を見たり、巡った数でバッジをもらえたりします。</p>
+                    </figcaption>
+                </figure>
+                <figure class="screen">
+                    <img src="./map画面/images/top/screen-ranking.jpg" alt="ランキングの画面。回った聖地の数の順に並び、自分の順位が出る" width="390" height="760" loading="lazy">
+                    <figcaption>
+                        <h3><span aria-hidden="true">🏆</span>ランキング</h3>
+                        <p>回った聖地の数で、みんなと順位を競えます。作品ごとのランキングもあります。</p>
+                    </figcaption>
+                </figure>
+                <figure class="screen">
+                    <img src="./map画面/images/top/screen-work.jpg" alt="作品ページの画面。聖地を話数の順に並べて表示" width="390" height="760" loading="lazy">
+                    <figcaption>
+                        <h3><span aria-hidden="true">🎬</span>作品ごとに見る</h3>
+                        <p>作品ページでは、聖地を話数の順に並べて見られます。スタンプの進み具合も分かります。</p>
+                    </figcaption>
+                </figure>
+                <figure class="screen">
+                    <img src="./map画面/images/top/screen-3d.jpg" alt="3D表示の画面。立体の街並みで、キャラクターが現在地に立っている" width="390" height="760" loading="lazy">
+                    <figcaption>
+                        <h3><span aria-hidden="true">🏙️</span>3D で街を歩く</h3>
                         <p>3D 表示にすると建物が立体になり、あなたの現在地をキャラクターが一緒に歩いてくれます。</p>
-                    </div>
-                </article>
+                    </figcaption>
+                </figure>
             </div>
         </section>
 
         <!-- =========================
              使い方
              ========================= -->
-        <section class="section section-alt">
+        <section class="section">
             <h2 class="section-title">使い方</h2>
             <ol class="steps-list">
                 <li>
@@ -261,6 +244,6 @@
         </p>
     </footer>
 
-    <script type="module" src="./map画面/js/top.js?v=4b411796"></script>
+    <script type="module" src="./map画面/js/top.js?v=211ba49e"></script>
 </body>
 </html>
