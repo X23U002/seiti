@@ -109,6 +109,28 @@ body {
     font-weight: bold;
 }
 
+/* 自分の記録（押すとランキング） */
+.hero-record {
+    display: inline-block;
+    margin: 2px 0 10px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .16);
+    color: #fff;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.hero-record b {
+    margin: 0 2px;
+    font-size: 16px;
+    color: #ffd27a;
+}
+
+.hero-record[hidden] {
+    display: none;
+}
+
 .btn-start {
     background-color: var(--color-accent);
     color: #fff;
@@ -253,12 +275,12 @@ body {
     white-space: nowrap;
 }
 
-/* ---------- 画面のようす（スマホでは横にすべらせて見る） ---------- */
+/* ---------- できること：画面の写真と説明（スマホでは横にすべらせて見る） ---------- */
 .screens {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 28px 24px;
-    max-width: 760px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 32px 22px;
+    max-width: 960px;
     margin: 0 auto;
     align-items: start;
 }
@@ -279,13 +301,24 @@ body {
 }
 
 .screen figcaption {
-    margin-top: 10px;
-    font-size: 13px;
-    line-height: 1.5;
-    word-break: keep-all;
-    overflow-wrap: anywhere;
-    font-weight: bold;
+    margin-top: 12px;
+    text-align: left;
+}
+
+.screen figcaption h3 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 4px;
+    font-size: 16px;
     color: var(--color-primary);
+}
+
+.screen figcaption p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--color-text-sub);
 }
 
 /* ---------- できること ---------- */
@@ -513,6 +546,10 @@ body {
 /* =========================================
    スマホ
 ========================================= */
+@media (max-width: 960px) and (min-width: 721px) {
+    .screens { grid-template-columns: repeat(2, 1fr); max-width: 560px; }
+}
+
 @media (max-width: 720px) {
     .sp-only { display: inline; }
 
@@ -547,7 +584,7 @@ body {
     }
 
     .screen {
-        flex: 0 0 62%;
+        flex: 0 0 68%;
         scroll-snap-align: center;
     }
 
