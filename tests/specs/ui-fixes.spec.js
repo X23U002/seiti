@@ -149,7 +149,8 @@ test("ルート案内の下のボタンは、アイコンと名前（Googleマ�
     await page.goto("html/map.html?route=" + bridge.id + "," + station.id);
     const buttons = page.locator(".route-actions > button");
     await expect(buttons).toHaveCount(4);
-    await expect(buttons.locator(".route-action-label")).toHaveText(["Googleマップ", "保存", "共有", "圏外用"]);
+    // URL で開いたルートは「保存したルートを開いた」扱いなので「保存済み」になる（長い方の名前でも切れないか確かめる）
+    await expect(buttons.locator(".route-action-label")).toHaveText(["Googleマップ", "保存済み", "共有", "圏外用"]);
     const boxes = await buttons.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ y: r.y, right: r.right, h: r.height })));
     expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(1);
     for (const box of boxes) expect(box.right).toBeLessThanOrEqual(390);
