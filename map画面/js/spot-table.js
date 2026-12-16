@@ -19,7 +19,7 @@ import {
 import { db, getCurrentUser } from "./firebase-db.js?v=61accae5";
 import { encodeGeohash } from "./geohash.js?v=fe42fce1";
 import { assignSpotIds, buildCsv, decodeCsvBytes, readLatLng, readSpotCsv } from "./spot-csv.js?v=386509d4";
-import { getSpotImageSrc, normalizeSpotImage } from "./spot-image.js?v=088f277f";
+import { getSpotImageSrc, normalizeSpotImage } from "./spot-image.js?v=30b9e12f";
 
 // 表で直せる項目
 const FIELDS = ["title_name", "spot_name", "spot_info"];

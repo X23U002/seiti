@@ -71,7 +71,8 @@ export function getSpotImageSrc(imageUrl) {
 // ---------- 1つの聖地に複数の写真 ----------
 // 2枚目からは、1枚目と同じ名前に (2)・(3)… を付けて同じフォルダに置く
 //   例：tomozaki/tomozaki_s2816.jpg → tomozaki_s2816(2).jpg・tomozaki_s2816(3).jpg …
-// 何枚あるかは、写真の一覧 images/spots/photos.json（{ "tomozaki/tomozaki_s2816.jpg": 5 }）で知る。
+// かっこの前の空白（Windows で複製すると付く「tomozaki_s2816 (2).jpg」）や全角のかっこでもよい。
+// 写真の名前は、写真の一覧 images/spots/photos.json（{ "tomozaki/tomozaki_s2816.jpg": ["tomozaki/tomozaki_s2816(2).jpg", …] }）で知る。
 // 無いファイルを読みに行って確かめると、ブラウザに 404 のエラーが出るため。
 // 一覧は tools/update_photo_list.py が作る（main に写真を追加すると GitHub Actions が自動で作り直す）
 export const MAX_SPOT_PHOTOS = 10;
@@ -114,8 +115,17 @@ export async function findSpotPhotos(src) {
     const key = photoKey(src);
     if (!key || /^https?:\/\//i.test(src)) return [src];
 
-    const count = Math.min(MAX_SPOT_PHOTOS, Number((await loadPhotoList())[key]) || 1);
+    const entry = (await loadPhotoList())[key];
     const list = [src];
+    if (Array.isArray(entry)) {
+        // 2枚目からの写真の場所（images/spots/ から）。名前に空白があってもよいように、1枚目と同じく URL にする
+        entry.slice(0, MAX_SPOT_PHOTOS - 1).forEach(function (path) {
+            if (typeof path === "string" && path) list.push(getSpotImageSrc(SPOT_IMAGE_DIR + path));
+        });
+        return list;
+    }
+    // 前の形（枚数だけ）の一覧でも出せるようにする
+    const count = Math.min(MAX_SPOT_PHOTOS, Number(entry) || 1);
     for (let number = 2; number <= count; number++) {
         const next = numberedPhotoSrc(src, number);
         if (next) list.push(next);
