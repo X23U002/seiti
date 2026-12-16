@@ -1,9 +1,32 @@
 {
-  "kisekoi/kisekoi_s2504.jpg": 3,
-  "tomozaki/tomozaki_s2801.jpg": 2,
-  "tomozaki/tomozaki_s2803.jpg": 2,
-  "tomozaki/tomozaki_s2813.jpg": 2,
-  "tomozaki/tomozaki_s2814.jpg": 2,
-  "tomozaki/tomozaki_s2815.jpg": 2,
-  "tomozaki/tomozaki_s2816.jpg": 5
+  "BTR/btr_s2209.jpg": [
+    "BTR/btr_s2209 (2).jpg",
+    "BTR/btr_s2209 (3).jpg",
+    "BTR/btr_s2209 (4).jpg"
+  ],
+  "kisekoi/kisekoi_s2504.jpg": [
+    "kisekoi/kisekoi_s2504(2).jpg",
+    "kisekoi/kisekoi_s2504(3).jpg"
+  ],
+  "tomozaki/tomozaki_s2801.jpg": [
+    "tomozaki/tomozaki_s2801(2).jpg"
+  ],
+  "tomozaki/tomozaki_s2803.jpg": [
+    "tomozaki/tomozaki_s2803(2).jpg"
+  ],
+  "tomozaki/tomozaki_s2813.jpg": [
+    "tomozaki/tomozaki_s2813(2).jpg"
+  ],
+  "tomozaki/tomozaki_s2814.jpg": [
+    "tomozaki/tomozaki_s2814(2).jpg"
+  ],
+  "tomozaki/tomozaki_s2815.jpg": [
+    "tomozaki/tomozaki_s2815(2).jpg"
+  ],
+  "tomozaki/tomozaki_s2816.jpg": [
+    "tomozaki/tomozaki_s2816(2).jpg",
+    "tomozaki/tomozaki_s2816(3).jpg",
+    "tomozaki/tomozaki_s2816(4).jpg",
+    "tomozaki/tomozaki_s2816(5).jpg"
+  ]
 }

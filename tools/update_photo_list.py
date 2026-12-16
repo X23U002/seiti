@@ -3,9 +3,10 @@
 
 1つの聖地に写真が2枚以上ある時は、2枚目から 1枚目と同じ名前に (2)・(3)… を付けて同じフォルダに置く。
   例：tomozaki/tomozaki_s2816.jpg → tomozaki_s2816(2).jpg・tomozaki_s2816(3).jpg …
-アプリはこの一覧を見て何枚あるかを知る（無いファイルを読みに行かないので、404 のエラーが出ない）。
+かっこの前の空白（Windows でファイルを複製すると付く「tomozaki_s2816 (2).jpg」）や、全角のかっこ（２）でもよい。
+アプリはこの一覧を見て写真の名前を知る（無いファイルを読みに行かないので、404 のエラーが出ない）。
 
-一覧は { "1枚目の場所（images/spots/ から）": 枚数 } で、2枚以上ある写真だけを入れる。
+一覧は { "1枚目の場所（images/spots/ から）": ["2枚目の場所", "3枚目の場所", …] } で、2枚以上ある写真だけを入れる。
 番号は 2 から順に数え、途中の番号が無ければそこまでにする（アプリでの表示と同じ）。
 
 使い方：
@@ -24,23 +25,35 @@ SPOTS = ROOT / "map画面" / "images" / "spots"
 LIST = SPOTS / "photos.json"
 MAX_PHOTOS = 10  # spot-image.js の MAX_SPOT_PHOTOS と同じ
 IMAGE = re.compile(r"\.(jpe?g|png|webp|gif)$", re.IGNORECASE)
-NUMBERED = re.compile(r"\(\d+\)(\.[A-Za-z0-9]+)$")
+# 2枚目からの名前：「名前(2).jpg」「名前 (2).jpg」「名前（2）.jpg」など（空白・全角は何個でも）
+NUMBERED = re.compile(r"^(?P<stem>.+?)[ 　]*[(（](?P<number>[0-9０-９]+)[)）](?P<ext>\.[A-Za-z0-9]+)$")
+
+
+def to_int(text):
+    return int(text.translate(str.maketrans("０１２３４５６７８９", "0123456789")))
 
 
 def build():
-    files = {p.relative_to(SPOTS).as_posix() for p in SPOTS.rglob("*") if p.is_file() and IMAGE.search(p.name)}
+    files = sorted(p.relative_to(SPOTS).as_posix() for p in SPOTS.rglob("*") if p.is_file() and IMAGE.search(p.name))
+    # 2枚目からの写真を「1枚目の名前・拡張子（大文字・小文字は区別しない）」ごとに番号で集める
+    numbered = {}
+    for name in files:
+        match = NUMBERED.match(name)
+        if match:
+            key = (match["stem"] + match["ext"]).lower()
+            numbered.setdefault(key, {}).setdefault(to_int(match["number"]), name)
     photos = {}
-    for first in sorted(files):
-        if NUMBERED.search(first):
+    for first in files:
+        if NUMBERED.match(first):
             continue
-        stem, ext = first.rsplit(".", 1)
-        count = 1
+        found = numbered.get(first.lower(), {})
+        extra = []
         for number in range(2, MAX_PHOTOS + 1):
-            if f"{stem}({number}).{ext}" not in files:
+            if number not in found:
                 break
-            count = number
-        if count > 1:
-            photos[first] = count
+            extra.append(found[number])
+        if extra:
+            photos[first] = extra
     return photos
 
 

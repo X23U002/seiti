@@ -914,6 +914,29 @@ test("まとめたピンは、ズームしても聖地の場所からずれな�
     }
 });
 
+test("2枚目からの写真の名前のかっこの前に空白があっても（Windows で複製した「名前 (2).jpg」）、全部出す", async ({ page }) => {
+    const bridge = spotNamed("宇治橋");
+    const data = withSpots({});
+    // btr_s2209.jpg には「btr_s2209 (2).jpg」〜「(4).jpg」がある
+    data.spot[bridge.id].image_url = "images/spots/BTR/btr_s2209.jpg";
+    await seed(page, { data });
+    const missing = [];
+    page.on("response", (response) => {
+        if (response.status() === 404 && response.url().includes("/images/spots/")) missing.push(response.url());
+    });
+    await page.goto("html/map.html?spot=" + bridge.id);
+    const images = page.locator(".popup-card .popup-gallery img");
+    await expect(images).toHaveCount(4);
+    await expect(images.nth(1)).toHaveAttribute("src", "../images/spots/BTR/btr_s2209%20(2).jpg");
+    await expect(page.locator(".popup-card .popup-gallery-count")).toHaveText("1 / 4");
+    // どの写真も読める
+    for (const img of await images.all()) {
+        await img.scrollIntoViewIfNeeded();
+        await expect.poll(() => img.evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true);
+    }
+    expect(missing).toEqual([]);
+});
+
 test("聖地の写真が2枚以上（(2)・(3)… を付けた名前）あれば、横にすべらせて見られ、大きくしても移れる", async ({ page }) => {
     const bridge = spotNamed("宇治橋");
     const station = spotNamed("京阪宇治駅");
